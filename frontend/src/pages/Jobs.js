@@ -62,14 +62,24 @@ const Jobs = () => {
     }
   };
 
-  const handleApply = async (jobId) => {
+  const handleApply = async (job) => {
+    let newWindow = null;
+    if (job.applicationLink) {
+      newWindow = window.open('about:blank', '_blank');
+    }
     try {
-      await authAPI.applyJob(jobId);
-      setJobs(prev => prev.map(job => 
-        job._id === jobId ? { ...job, isApplied: true } : job
+      await authAPI.applyJob(job._id);
+      setJobs(prev => prev.map(j => 
+        j._id === job._id ? { ...j, isApplied: true } : j
       ));
       toast.success('Applied successfully! 🎉');
+      if (job.applicationLink && newWindow) {
+        newWindow.location.href = job.applicationLink;
+      } else if (newWindow) {
+        newWindow.close();
+      }
     } catch (err) {
+      if (newWindow) newWindow.close();
       toast.error(err.response?.data?.error || 'Failed to apply');
     }
   };
@@ -325,7 +335,7 @@ const Jobs = () => {
                     {job.isApplied ? (
                       <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-medium">✓ Applied</span>
                     ) : (
-                      <button onClick={() => handleApply(job._id)} className="btn-primary text-sm px-4 py-2">Apply Now</button>
+                      <button onClick={() => handleApply(job)} className="btn-primary text-sm px-4 py-2">Apply Now</button>
                     )}
                     {job.applicationEmail && (
                       <Link to={`/email?jobId=${job._id}`} className="flex items-center text-sm text-purple-600 hover:text-purple-800">

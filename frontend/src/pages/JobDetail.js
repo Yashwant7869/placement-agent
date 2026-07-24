@@ -46,11 +46,21 @@ const JobDetail = () => {
   };
 
   const handleApply = async () => {
+    let newWindow = null;
+    if (job.applicationLink) {
+      newWindow = window.open('about:blank', '_blank');
+    }
     try {
       await authAPI.applyJob(id);
       setJob(prev => ({ ...prev, isApplied: true }));
       toast.success('Applied successfully! 🎉');
+      if (job.applicationLink && newWindow) {
+        newWindow.location.href = job.applicationLink;
+      } else if (newWindow) {
+        newWindow.close();
+      }
     } catch (err) {
+      if (newWindow) newWindow.close();
       toast.error(err.response?.data?.error || 'Failed to apply');
     }
   };

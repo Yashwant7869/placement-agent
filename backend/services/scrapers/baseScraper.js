@@ -1,0 +1,255 @@
+/**
+ * Base Scraper Class
+ * All scrapers inherit from this class
+ */
+
+const axios = require('axios');
+const cheerio = require('cheerio');
+const Job = require('../../models/Job');
+
+class BaseScraper {
+  constructor(name, config = {}) {
+    this.name = name;
+    this.baseUrl = config.baseUrl || '';
+    this.enabled = config.enabled !== false;
+    this.priority = config.priority || 'medium'; // high, medium, low
+    this.supportedTypes = config.supportedTypes || ['full-time', 'internship'];
+    this.lastRun = null;
+    this.rateLimit = config.rateLimit || 1000; // ms between requests
+    this.maxRetries = config.maxRetries || 3;
+    this.timeout = config.timeout || 30000;
+  }
+
+  // HTTP GET request with retry logic
+  async fetch(url, options = {}) {
+    const { 
+      headers = {}, 
+      params = {}, 
+      retries = this.maxRetries 
+    } = options;
+
+    for (let attempt = 1; attempt <= retries; attempt++) {
+      try {
+        const response = await axios.get(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.5',
+            ...headers
+          },
+          params,
+          timeout: this.timeout
+        });
+
+        return response;
+      } catch (error) {
+        if (attempt === retries) throw error;
+        
+        // Rate limit or server error - wait and retry
+        const waitTime = this.rateLimit * attempt;
+        console.log(`⚠️ ${this.name}: Retry ${attempt}/${retries} after ${waitTime}ms`);
+        await this.sleep(waitTime);
+      }
+    }
+  }
+
+  // Parse HTML with cheerio
+  parseHTML(html) {
+    return cheerio.load(html);
+  }
+
+  // Save job to database
+  async saveJob(jobData) {
+    try {
+      // Clean and validate data
+      const cleanedData = this.cleanJobData(jobData);
+      
+      if (!this.validateJobData(cleanedData)) {
+        return { status: 'invalid', job: null };
+      }
+
+      // Check for existing job
+      const existingJob = await Job.findOne({
+        $or: [
+          { 
+            title: cleanedData.title, 
+            company: cleanedData.company,
+            applicationLink: cleanedData.applicationLink 
+          },
+          {
+            title: cleanedData.title,
+            company: cleanedData.company,
+            location: cleanedData.location,
+            source: cleanedData.source
+          }
+        ]
+      });
+
+      if (existingJob) {
+        // Update if newer data
+        if (cleanedData.source?.scrapedAt > existingJob.source?.scrapedAt) {
+          Object.assign(existingJob, cleanedData);
+          existingJob.source.scrapedAt = new Date();
+          await existingJob.save();
+          return { status: 'updated', job: existingJob };
+        }
+        return { status: 'exists', job: existingJob };
+      }
+
+      // Create new job
+      const job = await Job.create(cleanedData);
+      return { status: 'created', job };
+    } catch (error) {
+      console.error(`Error saving job from ${this.name}:`, error.message);
+      return { status: 'error', job: null, error: error.message };
+    }
+  }
+
+  // Save multiple jobs
+  async saveJobs(jobs) {
+    const results = { created: 0, updated: 0, exists: 0, invalid: 0, errors: 0 };
+
+    for (const jobData of jobs) {
+      const result = await this.saveJob(jobData);
+      results[result.status] = (results[result.status] || 0) + 1;
+      if (result.status === 'error') results.errors++;
+    }
+
+    return results;
+  }
+
+  // Clean job data
+  cleanJobData(data) {
+    return {
+      title: this.cleanString(data.title),
+      company: this.cleanString(data.company),
+      companyLogo: data.companyLogo || this.generateLogoUrl(data.company),
+      companyWebsite: data.companyWebsite || '',
+      description: this.cleanString(data.description || ''),
+      shortDescription: this.cleanString(data.shortDescription || data.description?.substring(0, 200) || ''),
+      type: this.normalizeJobType(data.type),
+      category: this.guessCategory(data.title, data.skills),
+      location: this.cleanString(data.location || ''),
+      isRemote: data.isRemote || this.isRemoteJob(data.location, data.title),
+      salary: this.normalizeSalary(data.salary),
+      eligibility: {
+        branches: data.eligibility?.branches || ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'All'],
+        graduationYears: data.eligibility?.graduationYears || [2025, 2026, 2027],
+        minCGPA: data.eligibility?.minCGPA || 0,
+        maxBacklogs: data.eligibility?.maxBacklogs || 0,
+        batch: data.eligibility?.batch || []
+      },
+      skills: this.normalizeSkills(data.skills || []),
+      applicationLink: data.applicationLink || '',
+      applicationEmail: data.applicationEmail || '',
+      applicationDeadline: data.applicationDeadline ? new Date(data.applicationDeadline) : null,
+      source: {
+        platform: this.name,
+        url: data.sourceUrl || '',
+        scrapedAt: new Date()
+      },
+      tags: data.tags || [],
+      isActive: true,
+      isVerified: data.isVerified || false
+    };
+  }
+
+  // Validate job data
+  validateJobData(data) {
+    if (!data.title || !data.company) return false;
+    if (data.title.length < 3 || data.company.length < 2) return false;
+    if (!data.applicationLink && !data.applicationEmail) return false;
+    return true;
+  }
+
+  // Helper methods
+  cleanString(str) {
+    if (!str) return '';
+    return str.replace(/\s+/g, ' ').trim();
+  }
+
+  normalizeJobType(type) {
+    if (!type) return 'full-time';
+    type = type.toLowerCase();
+    if (type.includes('intern')) return 'internship';
+    if (type.includes('remote')) return 'remote';
+    if (type.includes('contract') || type.includes('freelance')) return 'contract';
+    if (type.includes('government') || type.includes('govt')) return 'government';
+    if (type.includes('hackathon')) return 'hackathon';
+    return 'full-time';
+  }
+
+  guessCategory(title, skills = []) {
+    const titleLower = (title || '').toLowerCase();
+    const skillsStr = skills.map(s => (s.name || s || '').toLowerCase()).join(' ');
+
+    if (titleLower.includes('data scien') || titleLower.includes('ml ') || skillsStr.includes('machine learning')) return 'data-science';
+    if (titleLower.includes('frontend') || titleLower.includes('react') || titleLower.includes('angular')) return 'web-dev';
+    if (titleLower.includes('backend') || titleLower.includes('java ') || titleLower.includes('node')) return 'sde';
+    if (titleLower.includes('full stack') || titleLower.includes('fullstack')) return 'web-dev';
+    if (titleLower.includes('mobile') || titleLower.includes('android') || titleLower.includes('ios')) return 'mobile-dev';
+    if (titleLower.includes('devops') || titleLower.includes('cloud') || titleLower.includes('sre')) return 'devops';
+    if (titleLower.includes('cyber') || titleLower.includes('security')) return 'cybersecurity';
+    if (titleLower.includes('ai ') || titleLower.includes('artificial intelligence')) return 'ml-ai';
+    if (titleLower.includes('iot') || titleLower.includes('embedded')) return 'iot';
+    return 'sde';
+  }
+
+  isRemoteJob(location, title) {
+    const text = `${location || ''} ${title || ''}`.toLowerCase();
+    return text.includes('remote') || text.includes('work from home') || text.includes('wfh');
+  }
+
+  normalizeSalary(salary) {
+    if (!salary) return { min: 0, max: 0, currency: 'INR', period: 'yearly' };
+    if (typeof salary === 'object') return salary;
+    
+    // Try to parse salary string
+    const salaryStr = String(salary);
+    const numbers = salaryStr.match(/\d+/g);
+    
+    if (numbers && numbers.length >= 2) {
+      let min = parseInt(numbers[0]);
+      let max = parseInt(numbers[1]);
+      
+      // Convert LPA to actual numbers
+      if (salaryStr.toLowerCase().includes('lpa') || salaryStr.toLowerCase().includes('lakh')) {
+        min *= 100000;
+        max *= 100000;
+      }
+      
+      return { min, max, currency: 'INR', period: 'yearly' };
+    }
+    
+    return { min: 0, max: 0, currency: 'INR', period: 'yearly' };
+  }
+
+  normalizeSkills(skills) {
+    if (!Array.isArray(skills)) return [];
+    return skills.map(skill => {
+      if (typeof skill === 'string') return { name: skill, required: false };
+      return skill;
+    });
+  }
+
+  generateLogoUrl(company) {
+    if (!company) return '';
+    // Use Clearbit Logo API
+    const domain = company.toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .substring(0, 20);
+    return `https://logo.clearbit.com/${domain}.com`;
+  }
+
+  // Rate limiting helper
+  async sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // Abstract method - must be implemented by subclasses
+  async scrape(options = {}) {
+    throw new Error('scrape() method must be implemented by subclass');
+  }
+}
+
+module.exports = BaseScraper;

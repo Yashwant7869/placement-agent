@@ -1,0 +1,246 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useSocket } from '../../context/SocketContext';
+import { notificationAPI } from '../../services/api';
+import { 
+  BellIcon, 
+  UserCircleIcon,
+  ArrowRightOnRectangleIcon,
+  Cog6ToothIcon,
+  CheckCircleIcon
+} from '@heroicons/react/24/outline';
+
+const Navbar = () => {
+  const { user, logout } = useAuth();
+  const { notifications } = useSocket();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [serverNotifications, setServerNotifications] = useState([]);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  const fetchNotifications = async () => {
+    try {
+      const response = await notificationAPI.getAll({ isRead: false, limit: 10 });
+      setServerNotifications(response.data.data);
+      setUnreadCount(response.data.unreadCount);
+    } catch (err) {
+      console.error('Error fetching notifications:', err);
+    }
+  };
+
+  const handleMarkAsRead = async (id) => {
+    try {
+      await notificationAPI.markAsRead(id);
+      setServerNotifications(prev => 
+        prev.map(n => n._id === id ? { ...n, isRead: true } : n)
+      );
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    } catch (err) {
+      console.error('Error marking notification:', err);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await notificationAPI.markAllAsRead();
+      setServerNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch (err) {
+      console.error('Error marking all notifications:', err);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  const allNotifications = [...notifications, ...serverNotifications];
+  const totalUnread = unreadCount + notifications.length;
+
+  return (
+    <nav className="bg-white shadow-sm border-b border-gray-200 fixed w-full top-0 z-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          {/* Logo */}
+          <div className="flex items-center">
+            <Link to="/dashboard" className="flex items-center">
+              <div className="w-10 h-10 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-xl">P</span>
+              </div>
+              <span className="ml-3 text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                PlacementAI
+              </span>
+            </Link>
+          </div>
+
+          {/* Right side */}
+          <div className="flex items-center space-x-4">
+            {/* Notifications */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setShowNotifications(!showNotifications);
+                  setShowProfile(false);
+                }}
+                className="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <BellIcon className="h-6 w-6" />
+                {totalUnread > 0 && (
+                  <span className="absolute top-0 right-0 block h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center transform translate-x-1 -translate-y-1">
+                    {totalUnread > 9 ? '9+' : totalUnread}
+                  </span>
+                )}
+              </button>
+
+              {/* Notification Dropdown */}
+              {showNotifications && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden z-50">
+                  <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+                    <h3 className="font-semibold text-gray-900">Notifications</h3>
+                    {totalUnread > 0 && (
+                      <button
+                        onClick={handleMarkAllAsRead}
+                        className="text-sm text-indigo-600 hover:text-indigo-700"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-96 overflow-y-auto">
+                    {allNotifications.length > 0 ? (
+                      allNotifications.slice(0, 10).map((notification, index) => (
+                        <div
+                          key={notification._id || index}
+                          className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${
+                            !notification.isRead ? 'bg-indigo-50' : ''
+                          }`}
+                          onClick={() => notification._id && handleMarkAsRead(notification._id)}
+                        >
+                          <div className="flex items-start">
+                            <div className={`w-2 h-2 rounded-full mt-2 mr-3 ${
+                              !notification.isRead ? 'bg-indigo-600' : 'bg-gray-300'
+                            }`} />
+                            <div>
+                              <p className="font-medium text-sm text-gray-900">{notification.title}</p>
+                              <p className="text-xs text-gray-500 mt-1">{notification.message}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="p-8 text-center text-gray-500">
+                        <CheckCircleIcon className="h-12 w-12 mx-auto text-gray-300 mb-2" />
+                        <p>No new notifications</p>
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    to="/notifications"
+                    className="block p-3 text-center text-sm text-indigo-600 hover:bg-indigo-50 border-t border-gray-200"
+                    onClick={() => setShowNotifications(false)}
+                  >
+                    View all notifications
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Profile */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setShowProfile(!showProfile);
+                  setShowNotifications(false);
+                }}
+                className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                {user?.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="h-8 w-8 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 flex items-center justify-center">
+                    <span className="text-white font-medium text-sm">
+                      {user?.name?.charAt(0)?.toUpperCase()}
+                    </span>
+                  </div>
+                )}
+                <span className="text-sm font-medium text-gray-700 hidden sm:block">
+                  {user?.name}
+                </span>
+              </button>
+
+              {/* Profile Dropdown */}
+              {showProfile && (
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden z-50">
+                  <div className="p-4 border-b border-gray-200">
+                    <p className="font-semibold text-gray-900">{user?.name}</p>
+                    <p className="text-sm text-gray-500">{user?.email}</p>
+                    <div className="mt-2 flex items-center">
+                      <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full">
+                        Level {user?.gamification?.level || 1}
+                      </span>
+                      <span className="text-xs text-gray-500 ml-2">
+                        {user?.gamification?.points || 0} points
+                      </span>
+                    </div>
+                  </div>
+                  <div className="py-2">
+                    <Link
+                      to="/profile"
+                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      onClick={() => setShowProfile(false)}
+                    >
+                      <UserCircleIcon className="h-5 w-5 mr-3 text-gray-400" />
+                      Profile
+                    </Link>
+                    <Link
+                      to="/settings"
+                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      onClick={() => setShowProfile(false)}
+                    >
+                      <Cog6ToothIcon className="h-5 w-5 mr-3 text-gray-400" />
+                      Settings
+                    </Link>
+                  </div>
+                  <div className="border-t border-gray-200 py-2">
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                    >
+                      <ArrowRightOnRectangleIcon className="h-5 w-5 mr-3" />
+                      Logout
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Overlay for closing dropdowns */}
+      {(showNotifications || showProfile) && (
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => {
+            setShowNotifications(false);
+            setShowProfile(false);
+          }}
+        />
+      )}
+    </nav>
+  );
+};
+
+export default Navbar;

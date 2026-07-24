@@ -1,0 +1,305 @@
+import React, { useState, useEffect } from 'react';
+import { emailAPI } from '../services/api';
+import toast from 'react-hot-toast';
+import {
+  EnvelopeIcon,
+  PaperAirplaneIcon,
+  DocumentDuplicateIcon,
+  ClockIcon,
+  TrashIcon,
+  SparklesIcon,
+  PlusIcon
+} from '@heroicons/react/24/outline';
+
+const EmailAutomation = () => {
+  const [emails, setEmails] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showCompose, setShowCompose] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [stats, setStats] = useState({});
+  const [composeData, setComposeData] = useState({
+    type: 'application',
+    recipientName: '',
+    recipientEmail: '',
+    jobId: '',
+    customMessage: ''
+  });
+
+  useEffect(() => {
+    fetchEmails();
+    fetchStats();
+  }, []);
+
+  const fetchEmails = async () => {
+    try {
+      const response = await emailAPI.getAll();
+      setEmails(response.data.data);
+    } catch (err) {
+      console.error('Error fetching emails:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await emailAPI.getStats();
+      setStats(response.data.data);
+    } catch (err) {
+      console.error('Error fetching stats:', err);
+    }
+  };
+
+  const handleGenerateDraft = async () => {
+    setGenerating(true);
+    try {
+      await emailAPI.generateDraft(composeData);
+      toast.success('Email draft generated! ✉️');
+      setShowCompose(false);
+      setComposeData({ type: 'application', recipientName: '', recipientEmail: '', jobId: '', customMessage: '' });
+      fetchEmails();
+    } catch (err) {
+      toast.error('Failed to generate draft');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleSend = async (emailId) => {
+    try {
+      await emailAPI.send(emailId);
+      toast.success('Email sent! 📧');
+      fetchEmails();
+    } catch (err) {
+      toast.error('Failed to send email');
+    }
+  };
+
+  const handleDelete = async (emailId) => {
+    try {
+      await emailAPI.delete(emailId);
+      fetchEmails();
+      toast.success('Email deleted');
+    } catch (err) {
+      toast.error('Failed to delete');
+    }
+  };
+
+  const statusColors = {
+    draft: 'bg-gray-100 text-gray-700',
+    scheduled: 'bg-yellow-100 text-yellow-700',
+    sent: 'bg-green-100 text-green-700',
+    failed: 'bg-red-100 text-red-700'
+  };
+
+  const typeIcons = {
+    application: '📝',
+    'follow-up': '🔄',
+    'thank-you': '🙏',
+    inquiry: '❓'
+  };
+
+  return (
+    <div className="animate-fade-in">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Email Automation</h1>
+          <p className="text-gray-600 mt-1">
+            AI-powered email drafts and follow-up management
+          </p>
+        </div>
+        <button
+          onClick={() => setShowCompose(true)}
+          className="btn-primary flex items-center"
+        >
+          <PlusIcon className="h-5 w-5 mr-2" />
+          Generate AI Email
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-4 mb-8">
+        {[
+          { label: 'Drafts', count: stats.byStatus?.find(s => s._id === 'draft')?.count || 0, icon: DocumentDuplicateIcon, color: 'bg-gray-500' },
+          { label: 'Sent', count: stats.byStatus?.find(s => s._id === 'sent')?.count || 0, icon: PaperAirplaneIcon, color: 'bg-green-500' },
+          { label: 'Scheduled', count: stats.byStatus?.find(s => s._id === 'scheduled')?.count || 0, icon: ClockIcon, color: 'bg-yellow-500' },
+          { label: 'Total', count: emails.length, icon: EnvelopeIcon, color: 'bg-indigo-500' }
+        ].map((stat, index) => {
+          const Icon = stat.icon;
+          return (
+            <div key={index} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-500">{stat.label}</p>
+                  <p className="text-2xl font-bold text-gray-900">{stat.count}</p>
+                </div>
+                <div className={`${stat.color} p-2 rounded-lg`}>
+                  <Icon className="h-5 w-5 text-white" />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Compose Modal */}
+      {showCompose && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6">
+            <div className="flex items-center mb-4">
+              <SparklesIcon className="h-6 w-6 text-indigo-600 mr-2" />
+              <h2 className="text-xl font-bold text-gray-900">Generate AI Email</h2>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Email Type</label>
+                <select
+                  value={composeData.type}
+                  onChange={(e) => setComposeData({ ...composeData, type: e.target.value })}
+                  className="input-field"
+                >
+                  <option value="application">Job Application</option>
+                  <option value="follow-up">Follow-up</option>
+                  <option value="thank-you">Thank You</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Recipient Name</label>
+                  <input
+                    type="text"
+                    value={composeData.recipientName}
+                    onChange={(e) => setComposeData({ ...composeData, recipientName: e.target.value })}
+                    placeholder="Hiring Manager"
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Recipient Email</label>
+                  <input
+                    type="email"
+                    value={composeData.recipientEmail}
+                    onChange={(e) => setComposeData({ ...composeData, recipientEmail: e.target.value })}
+                    placeholder="hr@company.com"
+                    className="input-field"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Custom Message (Optional)</label>
+                <textarea
+                  value={composeData.customMessage}
+                  onChange={(e) => setComposeData({ ...composeData, customMessage: e.target.value })}
+                  placeholder="Add any specific points you want to include..."
+                  rows={3}
+                  className="input-field"
+                />
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowCompose(false)}
+                  className="flex-1 btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleGenerateDraft}
+                  disabled={generating}
+                  className="flex-1 btn-primary flex items-center justify-center"
+                >
+                  {generating ? (
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                  ) : (
+                    <>
+                      <SparklesIcon className="h-5 w-5 mr-2" />
+                      Generate
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Email List */}
+      {loading ? (
+        <div className="space-y-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="bg-white rounded-xl p-6 animate-pulse">
+              <div className="h-6 bg-gray-200 rounded w-1/3 mb-2"></div>
+              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            </div>
+          ))}
+        </div>
+      ) : emails.length > 0 ? (
+        <div className="space-y-4">
+          {emails.map((email) => (
+            <div key={email._id} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex items-start">
+                  <span className="text-2xl mr-3">{typeIcons[email.type] || '📧'}</span>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">{email.subject}</h3>
+                    <p className="text-sm text-gray-500">
+                      To: {email.to || 'Not specified'} • {email.company || ''}
+                    </p>
+                    <p className="text-sm text-gray-600 mt-2 line-clamp-2">
+                      {email.body?.substring(0, 150)}...
+                    </p>
+                    <div className="flex items-center gap-3 mt-3">
+                      <span className={`badge ${statusColors[email.status]}`}>
+                        {email.status}
+                      </span>
+                      {email.aiGenerated && (
+                        <span className="badge badge-purple">AI Generated</span>
+                      )}
+                      <span className="text-xs text-gray-400">
+                        {new Date(email.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {email.status === 'draft' && (
+                    <button
+                      onClick={() => handleSend(email._id)}
+                      className="p-2 text-green-600 hover:bg-green-50 rounded-lg"
+                      title="Send"
+                    >
+                      <PaperAirplaneIcon className="h-5 w-5" />
+                    </button>
+                  )}
+                  <button
+                    onClick={() => handleDelete(email._id)}
+                    className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+                    title="Delete"
+                  >
+                    <TrashIcon className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl p-12 text-center">
+          <EnvelopeIcon className="h-16 w-16 mx-auto text-gray-300 mb-4" />
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">No emails yet</h3>
+          <p className="text-gray-500 mb-4">Generate your first AI email draft</p>
+          <button onClick={() => setShowCompose(true)} className="btn-primary">
+            Generate AI Email
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default EmailAutomation;

@@ -141,7 +141,7 @@ class BaseScraper {
       },
       skills: this.normalizeSkills(data.skills || []),
       applicationLink: data.applicationLink || '',
-      applicationEmail: data.applicationEmail || '',
+      applicationEmail: this.cleanString(data.applicationEmail || '') || this.extractEmail(data.description || '') || this.extractEmail(data.rawText || ''),
       applicationDeadline: data.applicationDeadline ? new Date(data.applicationDeadline) : null,
       source: {
         platform: this.name,
@@ -160,6 +160,16 @@ class BaseScraper {
     if (data.title.length < 3 || data.company.length < 2) return false;
     if (!data.applicationLink && !data.applicationEmail) return false;
     return true;
+  }
+
+  // Extract a contact/recruiter email address from free text (job descriptions
+  // often include an HR email to apply to or for queries). Returns '' if none found.
+  extractEmail(text) {
+    if (!text) return '';
+    const ignored = ['example.com', 'sentry.io', 'wixpress.com', 'noreply', 'no-reply'];
+    const matches = String(text).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [];
+    const email = matches.find(e => !ignored.some(bad => e.toLowerCase().includes(bad)));
+    return email ? email.toLowerCase() : '';
   }
 
   // Helper methods

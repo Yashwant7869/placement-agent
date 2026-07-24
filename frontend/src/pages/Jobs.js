@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { jobAPI, authAPI } from '../services/api';
+import { jobAPI, authAPI, scraperAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import {
@@ -14,7 +14,8 @@ import {
   ArrowTopRightOnSquareIcon,
   StarIcon,
   ClockIcon,
-  EnvelopeIcon
+  EnvelopeIcon,
+  ArrowPathIcon
 } from '@heroicons/react/24/outline';
 
 const Jobs = () => {
@@ -32,10 +33,32 @@ const Jobs = () => {
     page: 1
   });
   const [showFilters, setShowFilters] = useState(false);
+  const [scraping, setScraping] = useState(false);
 
   useEffect(() => {
     fetchJobs();
   }, [filters]);
+
+  // Ask the backend to scrape fresh real jobs, then poll until they arrive
+  const handleFetchLatestJobs = async () => {
+    setScraping(true);
+    try {
+      await scraperAPI.runAll();
+      toast.success('Fetching real jobs from live sources — new listings will appear shortly.', { duration: 5000 });
+      let attempts = 0;
+      const poll = setInterval(() => {
+        attempts += 1;
+        fetchJobs();
+        if (attempts >= 6) {
+          clearInterval(poll);
+          setScraping(false);
+        }
+      }, 20000);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to start job scraping');
+      setScraping(false);
+    }
+  };
 
   const fetchJobs = async () => {
     setLoading(true);
@@ -106,11 +129,21 @@ const Jobs = () => {
   return (
     <div className="animate-fade-in">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Find Jobs</h1>
-        <p className="text-gray-600 mt-1">
-          Discover opportunities matched to your profile by AI
-        </p>
+      <div className="mb-8 flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Find Jobs</h1>
+          <p className="text-gray-600 mt-1">
+            Discover opportunities matched to your profile by AI
+          </p>
+        </div>
+        <button
+          onClick={handleFetchLatestJobs}
+          disabled={scraping}
+          className="btn-primary flex items-center disabled:opacity-60"
+        >
+          <ArrowPathIcon className={`h-5 w-5 mr-2 ${scraping ? 'animate-spin' : ''}`} />
+          {scraping ? 'Fetching…' : 'Fetch Latest Jobs'}
+        </button>
       </div>
 
       {/* Search & Filters */}

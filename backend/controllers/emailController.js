@@ -67,12 +67,12 @@ exports.generateDraft = async (req, res, next) => {
       subject: emailContent.subject,
       body: emailContent.body,
       status: 'draft',
-      job: jobId,
+      job: jobId || null,
       company: job?.company,
       recruiterName: recipientName,
       recruiterEmail: recipientEmail,
       aiGenerated: true,
-      aiModel: 'gemini-1.5-flash',
+      aiModel: 'gemini-1.5-flash-latest',
       attachments: (() => {
         const activeResume = (user.resumeVersions || []).find(rv => rv.isActive);
         return activeResume ? [{

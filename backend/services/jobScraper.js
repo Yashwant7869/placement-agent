@@ -5,6 +5,7 @@
 
 const scraperManager = require('./scrapers/index');
 const Job = require('../models/Job');
+const contactFinder = require('./contactFinder');
 
 // Import all scrapers
 const googleJobsScraper = require('./scrapers/googleJobsScraper');
@@ -106,6 +107,71 @@ class JobScraperService {
     })
       .sort({ createdAt: -1 })
       .limit(limit);
+  }
+
+  // Enrich already-scraped jobs with public contact emails. Useful for jobs
+  // that were scraped before contact discovery existed, or jobs whose original
+  // post did not include an email address.
+  async enrichMissingContactEmails(options = {}) {
+    const {
+      limit = 100,
+      refreshAll = false
+    } = options;
+
+    const query = { isActive: true };
+    if (!refreshAll) {
+      query.$or = [
+        { applicationEmail: { $exists: false } },
+        { applicationEmail: null },
+        { applicationEmail: '' },
+        { contactEmails: { $exists: false } },
+        { contactEmails: { $size: 0 } }
+      ];
+    }
+
+    const jobs = await Job.find(query)
+      .sort({ createdAt: -1 })
+      .limit(Math.min(parseInt(limit) || 100, 500));
+
+    const results = {
+      processed: 0,
+      updated: 0,
+      foundContacts: 0,
+      notFound: 0,
+      errors: 0
+    };
+
+    for (const job of jobs) {
+      results.processed++;
+      try {
+        const enriched = await contactFinder.enrichJobData(job.toObject());
+        const contacts = Array.isArray(enriched.contactEmails) ? enriched.contactEmails : [];
+
+        job.contactEmails = contacts;
+        job.contactDiscovery = enriched.contactDiscovery;
+        if (!job.applicationEmail && enriched.applicationEmail) {
+          job.applicationEmail = enriched.applicationEmail;
+        }
+        if (!job.companyWebsite && enriched.companyWebsite) {
+          job.companyWebsite = enriched.companyWebsite;
+        }
+
+        await job.save();
+
+        if (contacts.length > 0) {
+          results.updated++;
+          results.foundContacts += contacts.length;
+        } else {
+          results.notFound++;
+        }
+      } catch (error) {
+        results.errors++;
+        console.error(`❌ Contact enrichment failed for ${job.company}:`, error.message);
+      }
+    }
+
+    console.log(`📧 Contact enrichment complete: ${results.updated}/${results.processed} jobs updated, ${results.foundContacts} contacts found`);
+    return results;
   }
 
   // Clean up expired jobs

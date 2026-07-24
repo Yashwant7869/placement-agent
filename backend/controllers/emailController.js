@@ -46,11 +46,15 @@ exports.generateDraft = async (req, res, next) => {
       job = await Job.findById(jobId);
     }
 
-    const resolvedRecipient = recipientEmail || job?.applicationEmail || '';
+    const availableContacts = Array.isArray(job?.contactEmails) ? job.contactEmails : [];
+    const primaryContact = availableContacts.find(contact => contact.email === job?.applicationEmail) || availableContacts[0];
+    const resolvedRecipient = recipientEmail || job?.applicationEmail || primaryContact?.email || '';
+    const resolvedRecipientName = recipientName || primaryContact?.name || primaryContact?.role || '';
+
     if (!resolvedRecipient) {
       return res.status(400).json({
         success: false,
-        error: 'Recipient email is required. Pick a job that lists a recruiter email or enter one manually.'
+        error: 'Recipient email is required. Pick a job with discovered public contacts or enter one manually.'
       });
     }
 
@@ -62,7 +66,7 @@ exports.generateDraft = async (req, res, next) => {
       senderSkills: user.skills,
       company: job?.company,
       jobTitle: job?.title,
-      recipientName: recipientName,
+      recipientName: resolvedRecipientName,
       customMessage: customMessage
     });
 
@@ -77,8 +81,8 @@ exports.generateDraft = async (req, res, next) => {
       status: 'draft',
       job: jobId || null,
       company: job?.company,
-      recruiterName: recipientName,
-      recruiterEmail: recipientEmail,
+      recruiterName: resolvedRecipientName,
+      recruiterEmail: resolvedRecipient,
       aiGenerated: true,
       aiModel: 'gemini-1.5-flash-latest',
       attachments: (() => {

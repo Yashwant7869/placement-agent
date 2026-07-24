@@ -143,12 +143,14 @@ Each scraper has its own rate limit to avoid being blocked:
 - Exponential backoff on failures
 - Logs errors but continues with other scrapers
 
-### Data Validation
-All scraped jobs go through validation:
+### Data Validation & Contact Discovery
+All scraped jobs go through validation and enrichment:
 - Title and company are required
 - Minimum length checks
 - Duplicate detection
 - Data normalization
+- Email extraction from the hiring post
+- Public company-page discovery for additional HR, recruiter, CEO, CTO, manager and general contact emails when available
 
 ## 📊 Output Format
 
@@ -180,6 +182,21 @@ All scrapers normalize data to this format:
     { "name": "Python", "required": false }
   ],
   "applicationLink": "https://...",
+  "applicationEmail": "careers@company.com",
+  "contactEmails": [
+    {
+      "email": "careers@company.com",
+      "role": "Hiring / HR",
+      "sourceType": "job-post",
+      "confidence": "high"
+    },
+    {
+      "email": "cto@company.com",
+      "role": "CTO",
+      "sourceType": "company-site",
+      "confidence": "medium"
+    }
+  ],
   "source": {
     "platform": "Google Jobs",
     "url": "https://...",

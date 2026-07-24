@@ -67,7 +67,48 @@ const jobSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  // Primary email used by existing email automation flows.
   applicationEmail: String,
+  // All public emails discovered for the company/job. This can include HR,
+  // recruiters, founders/CEO, CTO, hiring managers, general contact, etc.
+  contactEmails: [{
+    email: {
+      type: String,
+      lowercase: true,
+      trim: true
+    },
+    name: String,
+    role: String,
+    department: String,
+    sourceUrl: String,
+    sourceType: {
+      type: String,
+      enum: ['job-post', 'company-site', 'manual', 'import', 'existing', 'applicationEmail'],
+      default: 'company-site'
+    },
+    confidence: {
+      type: String,
+      enum: ['high', 'medium', 'low'],
+      default: 'medium'
+    },
+    discoveredBy: String,
+    discoveredAt: {
+      type: Date,
+      default: Date.now
+    }
+  }],
+  contactDiscovery: {
+    lastRun: Date,
+    status: {
+      type: String,
+      enum: ['found', 'not_found', 'error', 'skipped'],
+      default: 'skipped'
+    },
+    domain: String,
+    sourcesScanned: [String],
+    emailsFound: { type: Number, default: 0 },
+    error: String
+  },
   applicationDeadline: {
     type: Date,
     index: true
@@ -134,6 +175,7 @@ const jobSchema = new mongoose.Schema({
 jobSchema.index({ title: 'text', company: 'text', description: 'text', tags: 'text' });
 jobSchema.index({ 'eligibility.graduationYears': 1 });
 jobSchema.index({ 'eligibility.branches': 1 });
+jobSchema.index({ 'contactEmails.email': 1 });
 // jobSchema.index({ applicationDeadline: 1 });
 jobSchema.index({ createdAt: -1 });
 

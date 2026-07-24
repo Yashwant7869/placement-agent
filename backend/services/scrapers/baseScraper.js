@@ -6,6 +6,7 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 const Job = require('../../models/Job');
+const contactFinder = require('../contactFinder');
 
 class BaseScraper {
   constructor(name, config = {}) {
@@ -61,8 +62,10 @@ class BaseScraper {
   // Save job to database
   async saveJob(jobData) {
     try {
-      // Clean and validate data
-      const cleanedData = this.cleanJobData(jobData);
+      // Clean, enrich and validate data. Contact enrichment extracts all emails
+      // from the job post and scans public company pages when the post doesn't
+      // list enough contact emails.
+      const cleanedData = await this.enrichContactEmails(this.cleanJobData(jobData), jobData);
       
       if (!this.validateJobData(cleanedData)) {
         return { status: 'invalid', job: null };
@@ -142,6 +145,7 @@ class BaseScraper {
       skills: this.normalizeSkills(data.skills || []),
       applicationLink: data.applicationLink || '',
       applicationEmail: this.cleanString(data.applicationEmail || '') || this.extractEmail(data.description || '') || this.extractEmail(data.rawText || ''),
+      contactEmails: Array.isArray(data.contactEmails) ? data.contactEmails : [],
       applicationDeadline: data.applicationDeadline ? new Date(data.applicationDeadline) : null,
       source: {
         platform: this.name,
@@ -152,6 +156,25 @@ class BaseScraper {
       isActive: true,
       isVerified: data.isVerified || false
     };
+  }
+
+  // Find public contact emails for a job. This keeps applicationEmail backwards
+  // compatible while also storing every discovered contact in contactEmails[].
+  async enrichContactEmails(cleanedData, rawData = {}) {
+    if (process.env.CONTACT_FINDER_ENABLED === 'false') return cleanedData;
+
+    try {
+      return await contactFinder.enrichJobData({
+        ...rawData,
+        ...cleanedData,
+        sourceUrl: rawData.sourceUrl || cleanedData.source?.url || cleanedData.applicationLink
+      }, {
+        scraperName: this.name
+      });
+    } catch (error) {
+      console.error(`⚠️ ${this.name}: Contact discovery failed for ${cleanedData.company}:`, error.message);
+      return cleanedData;
+    }
   }
 
   // Validate job data

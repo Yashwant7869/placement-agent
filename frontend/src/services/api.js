@@ -142,6 +142,13 @@ export const notificationAPI = {
   updatePreferences: (data) => api.put('/notifications/preferences', data)
 };
 
+// Scraper APIs (pull real jobs from live sources)
+export const scraperAPI = {
+  runAll: () => api.post('/scraper/run'),
+  getScrapers: () => api.get('/scraper'),
+  getRecent: (params) => api.get('/scraper/recent', { params })
+};
+
 // AI-specific APIs (Gemini powered)
 export const aiAPI = {
   // Resume AI

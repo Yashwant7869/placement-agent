@@ -46,6 +46,14 @@ exports.generateDraft = async (req, res, next) => {
       job = await Job.findById(jobId);
     }
 
+    const resolvedRecipient = recipientEmail || job?.applicationEmail || '';
+    if (!resolvedRecipient) {
+      return res.status(400).json({
+        success: false,
+        error: 'Recipient email is required. Pick a job that lists a recruiter email or enter one manually.'
+      });
+    }
+
     // Use Gemini AI to generate email
     const emailContent = await geminiAI.generateEmail(type || 'application', {
       senderName: user.name,
@@ -62,7 +70,7 @@ exports.generateDraft = async (req, res, next) => {
     const email = await Email.create({
       user: req.user.id,
       type: type || 'application',
-      to: recipientEmail || job?.applicationEmail || '',
+      to: resolvedRecipient,
       from: user.email,
       subject: emailContent.subject,
       body: emailContent.body,
@@ -251,21 +259,45 @@ exports.sendEmail = async (req, res, next) => {
       });
     }
 
-    // Send through SMTP when configured. In development without SMTP we retain
-    // the draft as a simulated send instead of silently losing the message.
+    if (!email.to) {
+      return res.status(400).json({
+        success: false,
+        error: 'This draft has no recipient. Add a recipient email before sending.'
+      });
+    }
+
+    // Real delivery requires SMTP credentials — never fake a "sent" status.
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      return res.status(503).json({
+        success: false,
+        error: 'Email delivery is not configured on the server. Set SMTP_HOST, SMTP_USER and SMTP_PASS in the backend .env to send real emails.'
+      });
+    }
+
     const nodemailer = require('nodemailer');
-    if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    try {
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587),
         secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
       });
       const path = require('path');
-      const attachments = (email.attachments || []).map(file => ({
-        filename: file.name, path: path.resolve(__dirname, '..', file.url.replace('/', '')),
-        contentType: file.type
-      }));
+      const fs = require('fs');
+      const attachments = (email.attachments || [])
+        .map(file => ({
+          filename: file.name,
+          path: path.resolve(__dirname, '..', (file.url || '').replace(/^\/+/, '')),
+          contentType: file.type
+        }))
+        .filter(att => att.path && fs.existsSync(att.path));
       await transporter.sendMail({ from: email.from, to: email.to, subject: email.subject, text: email.body, attachments });
+    } catch (sendErr) {
+      console.error('❌ SMTP send failed:', sendErr.message);
+      return res.status(502).json({
+        success: false,
+        error: `Failed to deliver email: ${sendErr.message}. The draft was kept so you can retry.`
+      });
     }
+
     email.status = 'sent';
     email.sentAt = new Date();
     await email.save();

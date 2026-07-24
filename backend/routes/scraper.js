@@ -30,8 +30,10 @@ router.get('/', protect, getScrapers);
 router.get('/stats', protect, getScraperStats);
 router.get('/trends', protect, getHiringTrends);
 
+// Any logged-in user can pull fresh real jobs on demand (runs in background)
+router.post('/run', protect, runAllScrapers);
+
 // Admin only routes
-router.post('/run', protect, authorize('admin'), runAllScrapers);
 router.post('/run/:name', protect, authorize('admin'), runScraper);
 router.post('/manual', protect, authorize('admin'), addManualJob);
 router.post('/import', protect, authorize('admin'), bulkImport);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { emailAPI, jobAPI } from '../services/api';
+import { emailAPI, jobAPI, scraperAPI } from '../services/api';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -19,6 +19,7 @@ const EmailAutomation = () => {
   const [loading, setLoading] = useState(true);
   const [showCompose, setShowCompose] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [scraping, setScraping] = useState(false);
   const [stats, setStats] = useState({});
   const [composeData, setComposeData] = useState({
     type: 'application',
@@ -31,13 +32,42 @@ const EmailAutomation = () => {
   useEffect(() => {
     fetchEmails();
     fetchStats();
-    jobAPI.getAll({ limit: 100 }).then(({ data }) => {
+    fetchJobs();
+  }, []);
+
+  const fetchJobs = async () => {
+    try {
+      const { data } = await jobAPI.getAll({ limit: 100 });
       const available = data.data || [];
       setJobs(available);
       const selected = available.find(job => job._id === searchParams.get('jobId'));
       if (selected) setComposeData(prev => ({ ...prev, jobId: selected._id, recipientEmail: selected.applicationEmail || '' }));
-    }).catch(() => {});
-  }, []);
+    } catch (err) {
+      console.error('Error fetching jobs:', err);
+    }
+  };
+
+  // Trigger the backend scrapers to pull fresh real jobs from live sources,
+  // then poll a few times so new listings show up without a manual refresh.
+  const handleFetchRealJobs = async () => {
+    setScraping(true);
+    try {
+      await scraperAPI.runAll();
+      toast.success('Fetching real jobs from live sources — new listings will appear shortly.', { duration: 5000 });
+      let attempts = 0;
+      const poll = setInterval(() => {
+        attempts += 1;
+        fetchJobs();
+        if (attempts >= 6) {
+          clearInterval(poll);
+          setScraping(false);
+        }
+      }, 20000);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to start job scraping');
+      setScraping(false);
+    }
+  };
 
   const fetchEmails = async () => {
     try {
@@ -68,7 +98,7 @@ const EmailAutomation = () => {
       setComposeData({ type: 'application', recipientName: '', recipientEmail: '', jobId: '', customMessage: '' });
       fetchEmails();
     } catch (err) {
-      toast.error('Failed to generate draft');
+      toast.error(err.response?.data?.error || 'Failed to generate draft');
     } finally {
       setGenerating(false);
     }
@@ -80,7 +110,7 @@ const EmailAutomation = () => {
       toast.success('Email sent! 📧');
       fetchEmails();
     } catch (err) {
-      toast.error('Failed to send email');
+      toast.error(err.response?.data?.error || 'Failed to send email');
     }
   };
 
@@ -118,7 +148,7 @@ const EmailAutomation = () => {
           </p>
         </div>
         <button
-          onClick={() => setShowCompose(true)}
+          onClick={() => { setShowCompose(true); fetchJobs(); }}
           className="btn-primary flex items-center"
         >
           <PlusIcon className="h-5 w-5 mr-2" />
@@ -175,12 +205,34 @@ const EmailAutomation = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Select job to apply for</label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-gray-700">Select job to apply for</label>
+                  <button
+                    type="button"
+                    onClick={handleFetchRealJobs}
+                    disabled={scraping}
+                    className="text-xs font-medium text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
+                  >
+                    {scraping ? 'Fetching real jobs…' : '🔄 Fetch real jobs'}
+                  </button>
+                </div>
                 <select value={composeData.jobId} onChange={(e) => { const job = jobs.find(j => j._id === e.target.value); setComposeData({ ...composeData, jobId: e.target.value, recipientEmail: job?.applicationEmail || '' }); }} className="input-field">
                   <option value="">Choose a job (optional)</option>
                   {jobs.map(job => <option key={job._id} value={job._id}>{job.title} — {job.company}</option>)}
                 </select>
-                {jobs.length === 0 && <p className="text-xs text-gray-500 mt-1">No jobs available yet — jobs from the Jobs page will appear here.</p>}
+                {jobs.length === 0 && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    No jobs yet — click "Fetch real jobs" to pull live listings from Naukri, Internshala, LinkedIn & more.
+                  </p>
+                )}
+                {composeData.jobId && !jobs.find(j => j._id === composeData.jobId)?.applicationEmail && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    This job doesn't list a recruiter email — enter the recipient email manually below.
+                  </p>
+                )}
+                {composeData.jobId && jobs.find(j => j._id === composeData.jobId)?.applicationEmail && (
+                  <p className="text-xs text-green-600 mt-1">Recruiter email filled in automatically from the job posting.</p>
+                )}
                 {composeData.jobId && <p className="text-xs text-green-600 mt-1">Resume from your active profile version will be attached automatically.</p>}
               </div>
 
@@ -196,7 +248,9 @@ const EmailAutomation = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Recipient Email</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Recipient Email <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="email"
                     value={composeData.recipientEmail}
@@ -312,7 +366,7 @@ const EmailAutomation = () => {
           <EnvelopeIcon className="h-16 w-16 mx-auto text-gray-300 mb-4" />
           <h3 className="text-xl font-semibold text-gray-900 mb-2">No emails yet</h3>
           <p className="text-gray-500 mb-4">Generate your first AI email draft</p>
-          <button onClick={() => setShowCompose(true)} className="btn-primary">
+          <button onClick={() => { setShowCompose(true); fetchJobs(); }} className="btn-primary">
             Generate AI Email
           </button>
         </div>

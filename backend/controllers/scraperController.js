@@ -31,18 +31,20 @@ exports.runAllScrapers = async (req, res, next) => {
   try {
     const { sources, concurrency, jobType, limit } = req.body;
 
-    // Run scrapers in background
-    const result = await jobScraperService.scrapeAllSources({
+    // Run scrapers in the background so the request doesn't time out.
+    // New jobs are saved to the database as each scraper finishes.
+    jobScraperService.scrapeAllSources({
       sources: sources || 'all',
       concurrency: concurrency || 3,
       jobType: jobType || 'all',
       limit: limit || 100
-    });
+    })
+      .then(result => console.log(`✅ Manual scrape complete: ${result.newJobs || 0} new jobs`))
+      .catch(err => console.error('❌ Manual scrape failed:', err.message));
 
-    res.status(200).json({
+    res.status(202).json({
       success: true,
-      data: result,
-      message: `Scraping complete. ${result.newJobs} new jobs found.`
+      message: 'Job scraping started. New jobs will appear shortly.'
     });
   } catch (err) {
     next(err);

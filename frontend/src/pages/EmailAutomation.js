@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { emailAPI } from '../services/api';
+import { emailAPI, jobAPI } from '../services/api';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   EnvelopeIcon,
@@ -12,6 +13,8 @@ import {
 } from '@heroicons/react/24/outline';
 
 const EmailAutomation = () => {
+  const [searchParams] = useSearchParams();
+  const [jobs, setJobs] = useState([]);
   const [emails, setEmails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCompose, setShowCompose] = useState(false);
@@ -28,6 +31,12 @@ const EmailAutomation = () => {
   useEffect(() => {
     fetchEmails();
     fetchStats();
+    jobAPI.getAll({ limit: 100 }).then(({ data }) => {
+      const available = (data.data || []).filter(job => job.applicationEmail);
+      setJobs(available);
+      const selected = available.find(job => job._id === searchParams.get('jobId'));
+      if (selected) setComposeData(prev => ({ ...prev, jobId: selected._id, recipientEmail: selected.applicationEmail }));
+    }).catch(() => {});
   }, []);
 
   const fetchEmails = async () => {
@@ -163,6 +172,15 @@ const EmailAutomation = () => {
                   <option value="follow-up">Follow-up</option>
                   <option value="thank-you">Thank You</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Select job to apply for</label>
+                <select value={composeData.jobId} onChange={(e) => { const job = jobs.find(j => j._id === e.target.value); setComposeData({ ...composeData, jobId: e.target.value, recipientEmail: job?.applicationEmail || composeData.recipientEmail }); }} className="input-field">
+                  <option value="">Choose a job (optional)</option>
+                  {jobs.map(job => <option key={job._id} value={job._id}>{job.title} — {job.company}</option>)}
+                </select>
+                {composeData.jobId && <p className="text-xs text-green-600 mt-1">Resume from your active profile version will be attached automatically.</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

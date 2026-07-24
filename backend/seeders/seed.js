@@ -82,6 +82,7 @@ const jobs = [
       { name: 'AWS', required: false }
     ],
     applicationLink: 'https://amazon.jobs',
+    applicationEmail: 'campus-hiring@amazon.com',
     applicationDeadline: new Date('2026-08-15'),
     process: {
       oaPattern: {
@@ -117,6 +118,7 @@ const jobs = [
       { name: 'Redux', required: false }
     ],
     applicationLink: 'https://careers.flipkart.com',
+    applicationEmail: 'campus@flipkart.com',
     applicationDeadline: new Date('2026-08-01'),
     tags: ['internship', 'frontend', 'react', 'bangalore']
   },
@@ -143,6 +145,7 @@ const jobs = [
       { name: 'Statistics', required: true }
     ],
     applicationLink: 'https://careers.google.com',
+    applicationEmail: 'student-hiring@google.com',
     applicationDeadline: new Date('2026-09-01'),
     tags: ['data-science', 'faang', 'ml', 'hyderabad']
   },
@@ -169,6 +172,7 @@ const jobs = [
       { name: 'Redis', required: false }
     ],
     applicationLink: 'https://razorpay.com/careers',
+    applicationEmail: 'hiring@razorpay.com',
     applicationDeadline: new Date('2026-08-20'),
     tags: ['fintech', 'fullstack', 'startup', 'bangalore']
   },
@@ -195,6 +199,7 @@ const jobs = [
       { name: 'Azure', required: false }
     ],
     applicationLink: 'https://careers.microsoft.com',
+    applicationEmail: 'universityrecruiting@microsoft.com',
     applicationDeadline: new Date('2026-08-30'),
     tags: ['ml', 'ai', 'faang', 'hyderabad']
   },
@@ -220,6 +225,7 @@ const jobs = [
       { name: 'Redis', required: false }
     ],
     applicationLink: 'https://careers.swiggy.com',
+    applicationEmail: 'careers@swiggy.in',
     applicationDeadline: new Date('2026-07-30'),
     tags: ['internship', 'backend', 'startup', 'bangalore']
   },
@@ -245,6 +251,7 @@ const jobs = [
       { name: 'Cryptography', required: false }
     ],
     applicationLink: 'https://careers.tcs.com',
+    applicationEmail: 'campus.recruitment@tcs.com',
     applicationDeadline: new Date('2026-09-15'),
     tags: ['cybersecurity', 'service-based', 'pune']
   },
@@ -271,6 +278,7 @@ const jobs = [
       { name: 'Ruby', required: false }
     ],
     applicationLink: 'https://about.gitlab.com/jobs',
+    applicationEmail: 'recruiting@gitlab.com',
     applicationDeadline: new Date('2026-10-01'),
     tags: ['remote', 'frontend', 'devops', 'international']
   }

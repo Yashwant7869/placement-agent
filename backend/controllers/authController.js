@@ -270,6 +270,9 @@ exports.addApplication = async (req, res, next) => {
     user.gamification.points += 10;
     await user.save();
 
+    // Increment job application stats
+    await Job.findByIdAndUpdate(jobId, { $inc: { 'stats.applications': 1 } });
+
     res.status(200).json({
       success: true,
       data: user.applications

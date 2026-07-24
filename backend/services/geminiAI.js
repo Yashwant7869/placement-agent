@@ -20,7 +20,7 @@ class GeminiAIService {
     try {
       this.genAI = new GoogleGenerativeAI(this.apiKey);
       // Using gemini-1.5-flash for faster responses, use gemini-1.5-pro for complex tasks
-      this.model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      this.model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash-latest' });
       this.initialized = true;
       console.log('✅ Gemini AI initialized successfully');
     } catch (error) {

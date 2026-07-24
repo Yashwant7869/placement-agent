@@ -19,6 +19,7 @@ exports.getJobs = async (req, res, next) => {
       branch,
       cgpa,
       search,
+      source,
       sortBy = 'createdAt',
       sortOrder = 'desc',
       deadlineSoon
@@ -32,6 +33,14 @@ exports.getJobs = async (req, res, next) => {
     if (isRemote === 'true') query.isRemote = true;
     if (location) query.location = new RegExp(location, 'i');
     if (company) query.company = new RegExp(company, 'i');
+
+    // A source is the portal that supplied the listing (for example, Indeed,
+    // Internshala, Google Jobs, or a company careers page). Keeping this
+    // server-side lets the client show a real cross-portal feed rather than
+    // making LinkedIn appear to be the only available source.
+    if (source && source !== 'all') {
+      query['source.platform'] = source;
+    }
 
     // Salary filter
     if (minSalary || maxSalary) {

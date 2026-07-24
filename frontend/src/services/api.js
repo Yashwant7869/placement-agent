@@ -144,9 +144,10 @@ export const notificationAPI = {
 
 // Scraper APIs (pull real jobs from live sources)
 export const scraperAPI = {
-  runAll: () => api.post('/scraper/run'),
+  runAll: (data = {}) => api.post('/scraper/run', data),
   enrichEmails: (data) => api.post('/scraper/enrich-emails', data),
   getScrapers: () => api.get('/scraper'),
+  getStats: () => api.get('/scraper/stats'),
   getRecent: (params) => api.get('/scraper/recent', { params })
 };
 

@@ -28,6 +28,7 @@ const Jobs = () => {
     search: searchParams.get('search') || '',
     type: searchParams.get('type') || '',
     category: searchParams.get('category') || '',
+    source: searchParams.get('source') || '',
     isRemote: searchParams.get('remote') === 'true',
     sortBy: 'createdAt',
     page: 1
@@ -35,17 +36,37 @@ const Jobs = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [scraping, setScraping] = useState(false);
   const [enrichingEmails, setEnrichingEmails] = useState(false);
+  const [sources, setSources] = useState([]);
+  const [sourceCounts, setSourceCounts] = useState([]);
 
   useEffect(() => {
     fetchJobs();
   }, [filters]);
 
+  useEffect(() => {
+    const fetchSourceStatus = async () => {
+      try {
+        const [scrapersResponse, statsResponse] = await Promise.all([
+          scraperAPI.getScrapers(),
+          scraperAPI.getStats()
+        ]);
+        setSources(scrapersResponse.data.data.scrapers || []);
+        setSourceCounts(statsResponse.data.data.bySource || []);
+      } catch (err) {
+        // The job feed remains usable if scraper status is temporarily unavailable.
+        console.warn('Unable to load job source status:', err);
+      }
+    };
+    fetchSourceStatus();
+  }, []);
+
   // Ask the backend to scrape fresh real jobs, then poll until they arrive
   const handleFetchLatestJobs = async () => {
     setScraping(true);
     try {
-      await scraperAPI.runAll();
-      toast.success('Fetching real jobs from live sources — new listings will appear shortly.', { duration: 5000 });
+      const response = await scraperAPI.runAll();
+      const selectedSources = response.data.sources || [];
+      toast.success(`Fetching jobs from ${selectedSources.length} live sources — new listings will appear shortly.`, { duration: 5000 });
       let attempts = 0;
       const poll = setInterval(() => {
         attempts += 1;
@@ -222,6 +243,18 @@ const Jobs = () => {
               ))}
             </select>
 
+            <select
+              aria-label="Job source"
+              value={filters.source}
+              onChange={(e) => setFilters({ ...filters, source: e.target.value, page: 1 })}
+              className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 max-w-40"
+            >
+              <option value="">All sources</option>
+              {sources.filter(source => source.enabled).map(source => (
+                <option key={source.name} value={source.name}>{source.name}</option>
+              ))}
+            </select>
+
             <button
               onClick={() => setShowFilters(!showFilters)}
               className="flex items-center px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50"
@@ -256,6 +289,40 @@ const Jobs = () => {
           </div>
         )}
       </div>
+
+      {/* Source coverage: makes it clear which live portals are contributing jobs. */}
+      {sources.length > 0 && (
+        <div className="mb-6 rounded-xl border border-gray-100 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="font-semibold text-gray-900">Live job sources</h2>
+              <p className="text-sm text-gray-500">Jobs are collected from portals and company career pages, not LinkedIn alone.</p>
+            </div>
+            <span className="text-xs text-gray-500">Select a source above to filter results</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {sources.filter(source => source.enabled).map(source => {
+              const count = sourceCounts.find(item => item._id === source.name)?.count || 0;
+              return (
+                <button
+                  key={source.name}
+                  onClick={() => setFilters({ ...filters, source: filters.source === source.name ? '' : source.name, page: 1 })}
+                  className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                    filters.source === source.name
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                      : 'border-gray-200 text-gray-700 hover:border-indigo-300 hover:bg-gray-50'
+                  }`}
+                >
+                  {source.name} <span className="ml-1 text-xs opacity-70">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          {sourceCounts.length === 0 && (
+            <p className="mt-3 text-xs text-amber-700">No portal jobs have been stored yet. Use “Fetch Latest Jobs” to start all enabled sources.</p>
+          )}
+        </div>
+      )}
 
       {/* Recommended Section */}
       {user && (

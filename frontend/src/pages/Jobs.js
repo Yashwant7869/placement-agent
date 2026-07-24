@@ -34,6 +34,7 @@ const Jobs = () => {
   });
   const [showFilters, setShowFilters] = useState(false);
   const [scraping, setScraping] = useState(false);
+  const [enrichingEmails, setEnrichingEmails] = useState(false);
 
   useEffect(() => {
     fetchJobs();
@@ -58,6 +59,34 @@ const Jobs = () => {
       toast.error(err.response?.data?.error || 'Failed to start job scraping');
       setScraping(false);
     }
+  };
+
+  const handleFindContactEmails = async () => {
+    setEnrichingEmails(true);
+    try {
+      await scraperAPI.enrichEmails({ limit: 150 });
+      toast.success('Finding public emails for scraped jobs — HR, recruiters, CEO, CTO, managers and other contacts will appear shortly.', { duration: 6000 });
+      let attempts = 0;
+      const poll = setInterval(() => {
+        attempts += 1;
+        fetchJobs();
+        if (attempts >= 6) {
+          clearInterval(poll);
+          setEnrichingEmails(false);
+        }
+      }, 20000);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to start contact/email discovery');
+      setEnrichingEmails(false);
+    }
+  };
+
+  const getContactCount = (job) => {
+    const all = [
+      ...(job.contactEmails || []).map(contact => contact.email),
+      job.applicationEmail
+    ].filter(Boolean);
+    return new Set(all).size;
   };
 
   const fetchJobs = async () => {
@@ -136,14 +165,24 @@ const Jobs = () => {
             Discover opportunities matched to your profile by AI
           </p>
         </div>
-        <button
-          onClick={handleFetchLatestJobs}
-          disabled={scraping}
-          className="btn-primary flex items-center disabled:opacity-60"
-        >
-          <ArrowPathIcon className={`h-5 w-5 mr-2 ${scraping ? 'animate-spin' : ''}`} />
-          {scraping ? 'Fetching…' : 'Fetch Latest Jobs'}
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={handleFindContactEmails}
+            disabled={enrichingEmails}
+            className="btn-secondary flex items-center disabled:opacity-60"
+          >
+            <EnvelopeIcon className={`h-5 w-5 mr-2 ${enrichingEmails ? 'animate-pulse' : ''}`} />
+            {enrichingEmails ? 'Finding Emails…' : 'Find Emails'}
+          </button>
+          <button
+            onClick={handleFetchLatestJobs}
+            disabled={scraping}
+            className="btn-primary flex items-center disabled:opacity-60"
+          >
+            <ArrowPathIcon className={`h-5 w-5 mr-2 ${scraping ? 'animate-spin' : ''}`} />
+            {scraping ? 'Fetching…' : 'Fetch Latest Jobs'}
+          </button>
+        </div>
       </div>
 
       {/* Search & Filters */}
@@ -283,9 +322,14 @@ const Jobs = () => {
                         >
                           {job.title}
                         </Link>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <p className="text-gray-600">{job.company}</p>
                           {job.source?.platform && <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{job.source.platform}</span>}
+                          {getContactCount(job) > 0 && (
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">
+                              {getContactCount(job)} contact{getContactCount(job) > 1 ? 's' : ''}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -370,9 +414,9 @@ const Jobs = () => {
                     ) : (
                       <button onClick={() => handleApply(job)} className="btn-primary text-sm px-4 py-2">Apply Now</button>
                     )}
-                    {job.applicationEmail && (
+                    {getContactCount(job) > 0 && (
                       <Link to={`/email?jobId=${job._id}`} className="flex items-center text-sm text-purple-600 hover:text-purple-800">
-                        <EnvelopeIcon className="h-4 w-4 mr-1" /> Email HR
+                        <EnvelopeIcon className="h-4 w-4 mr-1" /> Email Contacts
                       </Link>
                     )}
 

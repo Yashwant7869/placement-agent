@@ -12,6 +12,7 @@ A complete AI-powered placement platform for students built with the MERN stack 
 - **Batch-wise & Branch-wise** filtering
 - **Remote jobs** and **Government internships**
 - **AI-powered job matching** based on your profile
+- **Public contact discovery** for scraped jobs (HR, recruiters, CEO, CTO, managers and other emails found in job/company pages)
 
 ### 🤖 AI Agent (Powered by Google Gemini)
 - Automatically scans company career pages
@@ -342,6 +343,11 @@ Or:
 - `GET /api/jobs/trending` - Get trending jobs
 - `GET /api/jobs/deadlines` - Get upcoming deadlines
 - `GET /api/jobs/companies` - Get companies hiring
+
+### Scraper & Contact Discovery
+- `POST /api/scraper/run` - Start scraping latest jobs
+- `POST /api/scraper/enrich-emails` - Find public contact emails for scraped jobs (HR, recruiter, CEO, CTO, manager, etc.)
+- `GET /api/scraper/recent` - Get recently scraped jobs
 
 ### Resume (Gemini AI Powered)
 - `POST /api/resume/upload` - Upload resume

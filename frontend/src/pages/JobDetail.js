@@ -11,7 +11,8 @@ import {
   ClockIcon,
   AcademicCapIcon,
   StarIcon,
-  BriefcaseIcon
+  BriefcaseIcon,
+  EnvelopeIcon
 } from '@heroicons/react/24/outline';
 
 const JobDetail = () => {
@@ -89,6 +90,14 @@ const JobDetail = () => {
     { id: 'process', label: 'Hiring Process' },
     { id: 'prep', label: 'Interview Prep' }
   ];
+
+  const contactEmails = (() => {
+    const contacts = (job.contactEmails || []).filter(contact => contact.email);
+    if (job.applicationEmail && !contacts.some(contact => contact.email === job.applicationEmail)) {
+      contacts.unshift({ email: job.applicationEmail, role: 'Primary application email', confidence: 'high' });
+    }
+    return contacts;
+  })();
 
   return (
     <div className="animate-fade-in">
@@ -177,6 +186,15 @@ const JobDetail = () => {
             >
               {job.isSaved ? '★ Saved' : '☆ Save Job'}
             </button>
+            {contactEmails.length > 0 && (
+              <Link
+                to={`/email?jobId=${job._id}`}
+                className="flex items-center justify-center px-6 py-3 text-purple-600 hover:text-purple-700"
+              >
+                <EnvelopeIcon className="h-5 w-5 mr-2" />
+                Email Contacts
+              </Link>
+            )}
             <a
               href={job.applicationLink}
               target="_blank"
@@ -216,6 +234,36 @@ const JobDetail = () => {
               <div className="prose max-w-none text-gray-700">
                 {job.description}
               </div>
+
+              {/* Discovered Contacts */}
+              {contactEmails.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="text-lg font-semibold mb-4">Discovered Public Contacts</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {contactEmails.map((contact, index) => (
+                      <div key={`${contact.email}-${index}`} className="p-4 border border-purple-100 bg-purple-50 rounded-lg">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-medium text-gray-900">{contact.name || contact.role || 'Contact'}</p>
+                            <a href={`mailto:${contact.email}`} className="text-sm text-purple-700 hover:text-purple-900 break-all">
+                              {contact.email}
+                            </a>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {[contact.role, contact.department, contact.confidence && `${contact.confidence} confidence`].filter(Boolean).join(' • ')}
+                            </p>
+                          </div>
+                          <EnvelopeIcon className="h-5 w-5 text-purple-500 flex-shrink-0" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {job.contactDiscovery?.lastRun && (
+                    <p className="text-xs text-gray-500 mt-2">
+                      Last checked: {new Date(job.contactDiscovery.lastRun).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Skills */}
               <div className="mt-8">

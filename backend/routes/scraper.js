@@ -10,6 +10,7 @@ const {
   getScrapers,
   runAllScrapers,
   runScraper,
+  enrichContactEmails,
   getScraperStats,
   searchJobs,
   getJobsBySource,
@@ -30,8 +31,9 @@ router.get('/', protect, getScrapers);
 router.get('/stats', protect, getScraperStats);
 router.get('/trends', protect, getHiringTrends);
 
-// Any logged-in user can pull fresh real jobs on demand (runs in background)
+// Any logged-in user can pull fresh real jobs/contact emails on demand (runs in background)
 router.post('/run', protect, runAllScrapers);
+router.post('/enrich-emails', protect, enrichContactEmails);
 
 // Admin only routes
 router.post('/run/:name', protect, authorize('admin'), runScraper);

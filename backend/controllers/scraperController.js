@@ -76,6 +76,38 @@ exports.runScraper = async (req, res, next) => {
   }
 };
 
+// @desc    Enrich scraped jobs with public contact emails
+// @route   POST /api/scraper/enrich-emails
+exports.enrichContactEmails = async (req, res, next) => {
+  try {
+    const { limit = 100, refreshAll = false, background = true } = req.body || {};
+    const options = {
+      limit: parseInt(limit) || 100,
+      refreshAll: refreshAll === true
+    };
+
+    if (background !== false) {
+      jobScraperService.enrichMissingContactEmails(options)
+        .then(result => console.log(`✅ Contact enrichment complete: ${result.foundContacts || 0} contacts found`))
+        .catch(err => console.error('❌ Contact enrichment failed:', err.message));
+
+      return res.status(202).json({
+        success: true,
+        message: 'Contact/email discovery started. Public HR, recruiter, CEO, CTO and manager emails will appear shortly.'
+      });
+    }
+
+    const result = await jobScraperService.enrichMissingContactEmails(options);
+    res.status(200).json({
+      success: true,
+      data: result,
+      message: `Processed ${result.processed} jobs and found ${result.foundContacts} contacts.`
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // @desc    Get scraping stats
 // @route   GET /api/scraper/stats
 exports.getScraperStats = async (req, res, next) => {

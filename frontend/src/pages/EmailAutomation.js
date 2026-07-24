@@ -35,13 +35,40 @@ const EmailAutomation = () => {
     fetchJobs();
   }, []);
 
+  const getJobContacts = (job) => {
+    if (!job) return [];
+    const contacts = (job.contactEmails || []).map(contact => ({
+      name: contact.name || '',
+      role: contact.role || 'Contact',
+      email: contact.email,
+      confidence: contact.confidence
+    })).filter(contact => contact.email);
+
+    if (job.applicationEmail && !contacts.some(contact => contact.email === job.applicationEmail)) {
+      contacts.unshift({ email: job.applicationEmail, role: 'Primary application email', confidence: 'high' });
+    }
+
+    return contacts;
+  };
+
+  const applySelectedJob = (jobId, availableJobs = jobs) => {
+    const job = availableJobs.find(j => j._id === jobId);
+    const primaryContact = getJobContacts(job)[0];
+    setComposeData(prev => ({
+      ...prev,
+      jobId,
+      recipientName: primaryContact?.name || primaryContact?.role || prev.recipientName,
+      recipientEmail: primaryContact?.email || ''
+    }));
+  };
+
   const fetchJobs = async () => {
     try {
       const { data } = await jobAPI.getAll({ limit: 100 });
       const available = data.data || [];
       setJobs(available);
       const selected = available.find(job => job._id === searchParams.get('jobId'));
-      if (selected) setComposeData(prev => ({ ...prev, jobId: selected._id, recipientEmail: selected.applicationEmail || '' }));
+      if (selected) applySelectedJob(selected._id, available);
     } catch (err) {
       console.error('Error fetching jobs:', err);
     }
@@ -65,6 +92,26 @@ const EmailAutomation = () => {
       }, 20000);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to start job scraping');
+      setScraping(false);
+    }
+  };
+
+  const handleFindContactEmails = async () => {
+    setScraping(true);
+    try {
+      await scraperAPI.enrichEmails({ limit: 150 });
+      toast.success('Finding public contacts for scraped jobs — HR, recruiters, CEO, CTO, managers and more will show up shortly.', { duration: 6000 });
+      let attempts = 0;
+      const poll = setInterval(() => {
+        attempts += 1;
+        fetchJobs();
+        if (attempts >= 6) {
+          clearInterval(poll);
+          setScraping(false);
+        }
+      }, 20000);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to start contact/email discovery');
       setScraping(false);
     }
   };
@@ -137,6 +184,9 @@ const EmailAutomation = () => {
     'thank-you': '🙏',
     inquiry: '❓'
   };
+
+  const selectedJob = jobs.find(job => job._id === composeData.jobId);
+  const selectedJobContacts = getJobContacts(selectedJob);
 
   return (
     <div className="animate-fade-in">
@@ -216,25 +266,58 @@ const EmailAutomation = () => {
                     {scraping ? 'Fetching real jobs…' : '🔄 Fetch real jobs'}
                   </button>
                 </div>
-                <select value={composeData.jobId} onChange={(e) => { const job = jobs.find(j => j._id === e.target.value); setComposeData({ ...composeData, jobId: e.target.value, recipientEmail: job?.applicationEmail || '' }); }} className="input-field">
+                <select value={composeData.jobId} onChange={(e) => applySelectedJob(e.target.value)} className="input-field">
                   <option value="">Choose a job (optional)</option>
-                  {jobs.map(job => <option key={job._id} value={job._id}>{job.title} — {job.company}</option>)}
+                  {jobs.map(job => {
+                    const contacts = getJobContacts(job);
+                    return <option key={job._id} value={job._id}>{job.title} — {job.company}{contacts.length ? ` (${contacts.length} contacts)` : ''}</option>;
+                  })}
                 </select>
                 {jobs.length === 0 && (
                   <p className="text-xs text-gray-500 mt-1">
                     No jobs yet — click "Fetch real jobs" to pull live listings from Naukri, Internshala, LinkedIn & more.
                   </p>
                 )}
-                {composeData.jobId && !jobs.find(j => j._id === composeData.jobId)?.applicationEmail && (
-                  <p className="text-xs text-amber-600 mt-1">
-                    This job doesn't list a recruiter email — enter the recipient email manually below.
-                  </p>
+                {composeData.jobId && selectedJobContacts.length === 0 && (
+                  <div className="text-xs text-amber-600 mt-1">
+                    No public contact email found for this job yet — enter one manually or click "Find emails".
+                    <button type="button" onClick={handleFindContactEmails} disabled={scraping} className="ml-2 font-medium text-indigo-600 hover:text-indigo-800 disabled:opacity-50">
+                      {scraping ? 'Finding…' : 'Find emails'}
+                    </button>
+                  </div>
                 )}
-                {composeData.jobId && jobs.find(j => j._id === composeData.jobId)?.applicationEmail && (
-                  <p className="text-xs text-green-600 mt-1">Recruiter email filled in automatically from the job posting.</p>
+                {composeData.jobId && selectedJobContacts.length > 0 && (
+                  <p className="text-xs text-green-600 mt-1">
+                    {selectedJobContacts.length} public contact{selectedJobContacts.length > 1 ? 's' : ''} found for this job/company.
+                  </p>
                 )}
                 {composeData.jobId && <p className="text-xs text-green-600 mt-1">Resume from your active profile version will be attached automatically.</p>}
               </div>
+
+              {selectedJobContacts.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Choose discovered contact</label>
+                  <select
+                    value={composeData.recipientEmail}
+                    onChange={(e) => {
+                      const contact = selectedJobContacts.find(c => c.email === e.target.value);
+                      setComposeData({
+                        ...composeData,
+                        recipientEmail: contact?.email || e.target.value,
+                        recipientName: contact?.name || contact?.role || composeData.recipientName
+                      });
+                    }}
+                    className="input-field"
+                  >
+                    {selectedJobContacts.map(contact => (
+                      <option key={contact.email} value={contact.email}>
+                        {(contact.name || contact.role || 'Contact')} — {contact.email}{contact.confidence ? ` (${contact.confidence})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-500 mt-1">Contacts can include HR/recruiters as well as CEO, CTO, managers or general company emails discovered publicly.</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>

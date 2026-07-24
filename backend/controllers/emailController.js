@@ -62,7 +62,7 @@ exports.generateDraft = async (req, res, next) => {
     const email = await Email.create({
       user: req.user.id,
       type: type || 'application',
-      to: recipientEmail || '',
+      to: recipientEmail || job?.applicationEmail || '',
       from: user.email,
       subject: emailContent.subject,
       body: emailContent.body,
@@ -73,6 +73,14 @@ exports.generateDraft = async (req, res, next) => {
       recruiterEmail: recipientEmail,
       aiGenerated: true,
       aiModel: 'gemini-1.5-flash',
+      attachments: (() => {
+        const activeResume = (user.resumeVersions || []).find(rv => rv.isActive);
+        return activeResume ? [{
+          name: activeResume.name || 'resume',
+          url: activeResume.fileUrl,
+          type: 'application/pdf'
+        }] : [];
+      })(),
       metadata: {
         tips: emailContent.tips
       }
@@ -243,9 +251,21 @@ exports.sendEmail = async (req, res, next) => {
       });
     }
 
-    // Here you would integrate with actual email service (Nodemailer, Gmail API, etc.)
-    // For now, we'll mark it as sent
-    
+    // Send through SMTP when configured. In development without SMTP we retain
+    // the draft as a simulated send instead of silently losing the message.
+    const nodemailer = require('nodemailer');
+    if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587),
+        secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+      });
+      const path = require('path');
+      const attachments = (email.attachments || []).map(file => ({
+        filename: file.name, path: path.resolve(__dirname, '..', file.url.replace('/', '')),
+        contentType: file.type
+      }));
+      await transporter.sendMail({ from: email.from, to: email.to, subject: email.subject, text: email.body, attachments });
+    }
     email.status = 'sent';
     email.sentAt = new Date();
     await email.save();

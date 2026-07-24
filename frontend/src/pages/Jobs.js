@@ -13,7 +13,8 @@ import {
   BriefcaseIcon,
   ArrowTopRightOnSquareIcon,
   StarIcon,
-  ClockIcon
+  ClockIcon,
+  EnvelopeIcon
 } from '@heroicons/react/24/outline';
 
 const Jobs = () => {
@@ -239,7 +240,10 @@ const Jobs = () => {
                         >
                           {job.title}
                         </Link>
-                        <p className="text-gray-600">{job.company}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="text-gray-600">{job.company}</p>
+                          {job.source?.platform && <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{job.source.platform}</span>}
+                        </div>
                       </div>
                     </div>
 
@@ -319,16 +323,14 @@ const Jobs = () => {
                     </button>
 
                     {job.isApplied ? (
-                      <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-medium">
-                        ✓ Applied
-                      </span>
+                      <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-medium">✓ Applied</span>
                     ) : (
-                      <button
-                        onClick={() => handleApply(job._id)}
-                        className="btn-primary text-sm px-4 py-2"
-                      >
-                        Apply Now
-                      </button>
+                      <button onClick={() => handleApply(job._id)} className="btn-primary text-sm px-4 py-2">Apply Now</button>
+                    )}
+                    {job.applicationEmail && (
+                      <Link to={`/email?jobId=${job._id}`} className="flex items-center text-sm text-purple-600 hover:text-purple-800">
+                        <EnvelopeIcon className="h-4 w-4 mr-1" /> Email HR
+                      </Link>
                     )}
 
                     <Link

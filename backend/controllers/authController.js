@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Job = require('../models/Job');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 

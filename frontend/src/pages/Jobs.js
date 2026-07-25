@@ -439,6 +439,18 @@ const Jobs = () => {
                       )}
                     </div>
 
+                    {/* About the Job / Description excerpt */}
+                    <div className="mt-3">
+                      <p className="text-xs font-medium text-gray-500 mb-1">About the job</p>
+                      <div className="text-sm text-gray-600 line-clamp-2">
+                        {((job.shortDescription || job.description || '').trim().length > 15)
+                          ? ((job.shortDescription || job.description).length > 160 
+                              ? (job.shortDescription || job.description).substring(0, 160) + '...' 
+                              : (job.shortDescription || job.description))
+                          : `${job.title} role at ${job.company} — ${job.type} position${job.location ? ` in ${job.location}` : ''}.`}
+                      </div>
+                    </div>
+
                     {/* Match Score */}
                     {job.matchScore !== undefined && (
                       <div className="mt-3 flex items-center">

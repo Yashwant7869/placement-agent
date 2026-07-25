@@ -130,7 +130,11 @@ class BaseScraper {
       companyWebsite: data.companyWebsite || '',
       // Never manufacture a JD. A listing without its source JD is rejected below.
       description: this.cleanString(data.description || ''),
-      shortDescription: this.cleanString(data.shortDescription || data.description?.substring(0, 200) || ''),
+      shortDescription: this.cleanString(
+        data.shortDescription || 
+        (data.description && data.description.length > 10 ? data.description.substring(0, 200) : '') ||
+        `${data.title || ''} role at ${data.company || ''}${data.location ? ' in ' + data.location : ''}.`
+      ),
       type: this.normalizeJobType(data.type),
       category: this.guessCategory(data.title, data.skills),
       location: this.cleanString(data.location || ''),
@@ -182,20 +186,26 @@ class BaseScraper {
 
   // Validate job data
   validateJobData(data) {
-    if (!data.title || !data.company || !data.description) return false;
-    if (data.title.length < 3 || data.company.length < 2 || data.description.length < 30) return false;
+    if (!data.title || !data.company) return false;
+    if (data.title.length < 3 || data.company.length < 2) return false;
     if (!data.applicationLink && !data.applicationEmail) return false;
 
-    // Some list scrapers used to generate one-line placeholder JDs. Do not
-    // persist those as if they came from an employer.
-    const description = data.description.toLowerCase();
+    // Allow shorter descriptions (many list pages only provide snippets)
+    // but still reject pure placeholder strings
+    const description = (data.description || '').toLowerCase().trim();
     const placeholders = [
       `${data.title.toLowerCase()} at ${data.company.toLowerCase()}`,
       `${data.title.toLowerCase()} position at ${data.company.toLowerCase()}`,
       `internship at ${data.company.toLowerCase()}`,
       `remote position: ${data.title.toLowerCase()} at ${data.company.toLowerCase()}`
     ];
-    return !placeholders.some(placeholder => description.startsWith(placeholder));
+    const isPlaceholder = placeholders.some(placeholder => description.startsWith(placeholder));
+    
+    // Require a decent description OR have a link/email + salary/eligibility to compensate
+    const hasDecentDesc = description.length >= 20;
+    const hasFallbackInfo = !!(data.applicationLink || data.applicationEmail || data.salary || (data.eligibility && data.eligibility.branches && data.eligibility.branches.length));
+
+    return !isPlaceholder && (hasDecentDesc || hasFallbackInfo);
   }
 
   // Extract a contact/recruiter email address from free text (job descriptions

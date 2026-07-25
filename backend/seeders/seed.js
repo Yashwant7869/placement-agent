@@ -57,224 +57,9 @@ const users = [
   }
 ];
 
-// Sample jobs
-const jobs = [
-  {
-    title: 'Software Development Engineer',
-    company: 'Amazon',
-    companyLogo: 'https://logo.clearbit.com/amazon.com',
-    description: 'Join Amazon as an SDE and work on large-scale distributed systems that power the world\'s largest e-commerce platform.',
-    shortDescription: 'Build scalable systems for Amazon\'s e-commerce platform',
-    type: 'full-time',
-    category: 'sde',
-    location: 'Bangalore',
-    salary: { min: 2500000, max: 4500000, currency: 'INR', period: 'yearly' },
-    eligibility: {
-      branches: ['CSE', 'IT', 'ECE'],
-      graduationYears: [2025, 2026],
-      minCGPA: 7.0
-    },
-    skills: [
-      { name: 'Java', required: true },
-      { name: 'Data Structures', required: true },
-      { name: 'Algorithms', required: true },
-      { name: 'System Design', required: false },
-      { name: 'AWS', required: false }
-    ],
-    applicationLink: 'https://amazon.jobs',
-    applicationDeadline: new Date('2026-08-15'),
-    process: {
-      oaPattern: {
-        sections: ['Coding', 'Work Style Assessment', 'Logical Reasoning'],
-        duration: '3 hours',
-        difficulty: 'Hard',
-        platform: 'AMCAT'
-      }
-    },
-    tags: ['sde', 'faang', 'bangalore', 'high-ctc']
-  },
-  {
-    title: 'Frontend Developer Intern',
-    company: 'Flipkart',
-    companyLogo: 'https://logo.clearbit.com/flipkart.com',
-    description: 'Exciting internship opportunity to work on Flipkart\'s customer-facing web applications using React and modern frontend technologies.',
-    shortDescription: 'Build amazing user experiences at Flipkart',
-    type: 'internship',
-    category: 'web-dev',
-    location: 'Bangalore',
-    isRemote: false,
-    salary: { min: 50000, max: 80000, currency: 'INR', period: 'monthly' },
-    eligibility: {
-      branches: ['CSE', 'IT', 'ECE', 'EEE'],
-      graduationYears: [2026, 2027],
-      minCGPA: 7.5
-    },
-    skills: [
-      { name: 'React', required: true },
-      { name: 'JavaScript', required: true },
-      { name: 'HTML/CSS', required: true },
-      { name: 'TypeScript', required: false },
-      { name: 'Redux', required: false }
-    ],
-    applicationLink: 'https://careers.flipkart.com',
-    applicationDeadline: new Date('2026-08-01'),
-    tags: ['internship', 'frontend', 'react', 'bangalore']
-  },
-  {
-    title: 'Data Scientist',
-    company: 'Google',
-    companyLogo: 'https://logo.clearbit.com/google.com',
-    description: 'Join Google\'s data science team to work on cutting-edge ML models and data-driven products that impact billions of users.',
-    shortDescription: 'Work on ML models at Google scale',
-    type: 'full-time',
-    category: 'data-science',
-    location: 'Hyderabad',
-    salary: { min: 3000000, max: 6000000, currency: 'INR', period: 'yearly' },
-    eligibility: {
-      branches: ['CSE', 'IT', 'ECE'],
-      graduationYears: [2025],
-      minCGPA: 8.0
-    },
-    skills: [
-      { name: 'Python', required: true },
-      { name: 'Machine Learning', required: true },
-      { name: 'TensorFlow', required: true },
-      { name: 'SQL', required: true },
-      { name: 'Statistics', required: true }
-    ],
-    applicationLink: 'https://careers.google.com',
-    applicationDeadline: new Date('2026-09-01'),
-    tags: ['data-science', 'faang', 'ml', 'hyderabad']
-  },
-  {
-    title: 'Full Stack Developer',
-    company: 'Razorpay',
-    companyLogo: 'https://logo.clearbit.com/razorpay.com',
-    description: 'Build and scale payment infrastructure for India\'s fastest growing fintech company.',
-    shortDescription: 'Build payment solutions at Razorpay',
-    type: 'full-time',
-    category: 'web-dev',
-    location: 'Bangalore',
-    salary: { min: 1800000, max: 3000000, currency: 'INR', period: 'yearly' },
-    eligibility: {
-      branches: ['CSE', 'IT'],
-      graduationYears: [2025, 2026],
-      minCGPA: 7.0
-    },
-    skills: [
-      { name: 'Node.js', required: true },
-      { name: 'React', required: true },
-      { name: 'MongoDB', required: true },
-      { name: 'TypeScript', required: false },
-      { name: 'Redis', required: false }
-    ],
-    applicationLink: 'https://razorpay.com/careers',
-    applicationDeadline: new Date('2026-08-20'),
-    tags: ['fintech', 'fullstack', 'startup', 'bangalore']
-  },
-  {
-    title: 'Machine Learning Engineer',
-    company: 'Microsoft',
-    companyLogo: 'https://logo.clearbit.com/microsoft.com',
-    description: 'Work on Azure AI services and build ML models that power enterprise solutions worldwide.',
-    shortDescription: 'Build AI solutions at Microsoft',
-    type: 'full-time',
-    category: 'ml-ai',
-    location: 'Hyderabad',
-    salary: { min: 2800000, max: 5000000, currency: 'INR', period: 'yearly' },
-    eligibility: {
-      branches: ['CSE', 'IT', 'ECE'],
-      graduationYears: [2025],
-      minCGPA: 8.0
-    },
-    skills: [
-      { name: 'Python', required: true },
-      { name: 'PyTorch', required: true },
-      { name: 'Deep Learning', required: true },
-      { name: 'NLP', required: false },
-      { name: 'Azure', required: false }
-    ],
-    applicationLink: 'https://careers.microsoft.com',
-    applicationDeadline: new Date('2026-08-30'),
-    tags: ['ml', 'ai', 'faang', 'hyderabad']
-  },
-  {
-    title: 'Backend Developer Intern',
-    company: 'Swiggy',
-    companyLogo: 'https://logo.clearbit.com/swiggy.com',
-    description: 'Intern with Swiggy\'s backend team to build microservices handling millions of orders daily.',
-    shortDescription: 'Build microservices at Swiggy',
-    type: 'internship',
-    category: 'sde',
-    location: 'Bangalore',
-    salary: { min: 40000, max: 60000, currency: 'INR', period: 'monthly' },
-    eligibility: {
-      branches: ['CSE', 'IT'],
-      graduationYears: [2026, 2027],
-      minCGPA: 7.0
-    },
-    skills: [
-      { name: 'Java', required: true },
-      { name: 'Spring Boot', required: false },
-      { name: 'SQL', required: true },
-      { name: 'Redis', required: false }
-    ],
-    applicationLink: 'https://careers.swiggy.com',
-    applicationDeadline: new Date('2026-07-30'),
-    tags: ['internship', 'backend', 'startup', 'bangalore']
-  },
-  {
-    title: 'Cybersecurity Analyst',
-    company: 'TCS',
-    companyLogo: 'https://logo.clearbit.com/tcs.com',
-    description: 'Join TCS cybersecurity practice to protect enterprise clients from cyber threats.',
-    shortDescription: 'Protect enterprises at TCS',
-    type: 'full-time',
-    category: 'cybersecurity',
-    location: 'Pune',
-    salary: { min: 700000, max: 1200000, currency: 'INR', period: 'yearly' },
-    eligibility: {
-      branches: ['CSE', 'IT', 'ECE', 'EEE'],
-      graduationYears: [2025, 2026],
-      minCGPA: 6.5
-    },
-    skills: [
-      { name: 'Network Security', required: true },
-      { name: 'Python', required: false },
-      { name: 'Linux', required: true },
-      { name: 'Cryptography', required: false }
-    ],
-    applicationLink: 'https://careers.tcs.com',
-    applicationDeadline: new Date('2026-09-15'),
-    tags: ['cybersecurity', 'service-based', 'pune']
-  },
-  {
-    title: 'Remote React Developer',
-    company: 'GitLab',
-    companyLogo: 'https://logo.clearbit.com/gitlab.com',
-    description: 'Join GitLab\'s fully remote team and build the next generation DevOps platform.',
-    shortDescription: 'Build DevOps tools at GitLab (Remote)',
-    type: 'remote',
-    category: 'web-dev',
-    location: 'Remote',
-    isRemote: true,
-    salary: { min: 2000000, max: 3500000, currency: 'INR', period: 'yearly' },
-    eligibility: {
-      branches: ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE'],
-      graduationYears: [2025, 2026],
-      minCGPA: 0
-    },
-    skills: [
-      { name: 'React', required: true },
-      { name: 'TypeScript', required: true },
-      { name: 'GraphQL', required: false },
-      { name: 'Ruby', required: false }
-    ],
-    applicationLink: 'https://about.gitlab.com/jobs',
-    applicationDeadline: new Date('2026-10-01'),
-    tags: ['remote', 'frontend', 'devops', 'international']
-  }
-];
+// Jobs are intentionally not seeded. Job records must be imported from an active
+// employer/portal posting through the scraper so that JD, compensation and
+// eligibility are source-backed rather than demo data.
 
 // Sample community posts
 const posts = [
@@ -360,10 +145,8 @@ async function seedDatabase() {
     const createdUsers = await User.create(users);
     console.log(`✅ Created ${createdUsers.length} users`);
 
-    // Seed jobs
-    console.log('💼 Seeding jobs...');
-    const createdJobs = await Job.create(jobs);
-    console.log(`✅ Created ${createdJobs.length} jobs`);
+    // Jobs are populated by the scraper from live source postings.
+    console.log('💼 Skipping demo jobs — run a scraper to import source-backed postings.');
 
     // Seed community posts
     console.log('💬 Seeding community posts...');
@@ -376,20 +159,7 @@ async function seedDatabase() {
     const createdPosts = await CommunityPost.create(postsWithAuthors);
     console.log(`✅ Created ${createdPosts.length} posts`);
 
-    // Add some applications to users
-    console.log('📝 Adding sample applications...');
-    createdUsers[0].applications = [
-      { job: createdJobs[0]._id, status: 'interview' },
-      { job: createdJobs[3]._id, status: 'applied' }
-    ];
-    createdUsers[0].savedJobs = [createdJobs[1]._id, createdJobs[4]._id];
-    await createdUsers[0].save();
-
-    createdUsers[1].applications = [
-      { job: createdJobs[0]._id, status: 'oa' },
-      { job: createdJobs[4]._id, status: 'applied' }
-    ];
-    await createdUsers[1].save();
+    // Applications are not seeded because demo job records are never created.
 
     console.log('\n🎉 Database seeded successfully!');
     console.log('\n📧 Sample Login Credentials:');

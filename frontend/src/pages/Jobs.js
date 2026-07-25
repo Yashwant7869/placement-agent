@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { jobAPI, authAPI, scraperAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import { formatCompensation, hasCompensation } from '../utils/jobFormat';
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
@@ -407,13 +408,10 @@ const Jobs = () => {
                         <MapPinIcon className="h-4 w-4 mr-1" />
                         {job.location || 'Not specified'}
                       </span>
-                      {job.salary && (
+                      {hasCompensation(job.salary) && (
                         <span className="flex items-center text-sm text-gray-500">
                           <CurrencyRupeeIcon className="h-4 w-4 mr-1" />
-                          {job.salary.min && job.salary.max
-                            ? `${(job.salary.min / 100000).toFixed(0)}-${(job.salary.max / 100000).toFixed(0)} LPA`
-                            : 'Not disclosed'
-                          }
+                          {formatCompensation(job.salary)}
                         </span>
                       )}
                       {job.applicationDeadline && (

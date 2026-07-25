@@ -318,11 +318,16 @@ class BaseScraper {
     }
 
     const graduationYears = [];
+    // Plausible window moves with the current date rather than being pinned
+    // to a fixed calendar range, so extraction never silently expires.
+    const currentYear = new Date().getFullYear();
+    const minYear = currentYear - 5;
+    const maxYear = currentYear + 6;
     const yearExpressions = context.match(/(?:batch|graduat(?:e|ing|ion)?|pass\s*out|class\s+of)[^.!?;]{0,50}/gi) || [];
     yearExpressions.forEach(expression => {
-      (expression.match(/\b20\d{2}\b/g) || []).forEach(year => {
+      (expression.match(/\b\d{4}\b/g) || []).forEach(year => {
         const number = Number(year);
-        if (number >= 2000 && number <= 2100) graduationYears.push(number);
+        if (number >= minYear && number <= maxYear) graduationYears.push(number);
       });
     });
 

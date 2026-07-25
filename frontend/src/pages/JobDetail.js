@@ -96,8 +96,10 @@ const JobDetail = () => {
   const branches = (eligibility.branches || []).includes('All')
     ? 'All branches'
     : (eligibility.branches || []).join(', ');
+  // Show every year the source disclosed. Only check that a value parses to
+  // an integer — no fixed calendar-year cutoff baked into the UI.
   const graduationYears = (eligibility.graduationYears || [])
-    .filter(year => Number.isInteger(Number(year)) && Number(year) >= 2000)
+    .filter(year => Number.isInteger(Number(year)))
     .join(', ');
   // Older records used zero as a schema default. It did not come from the
   // source, so treat it as undisclosed instead of presenting it as a criterion.

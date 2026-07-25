@@ -11,7 +11,7 @@ const Register = () => {
     confirmPassword: '',
     college: '',
     branch: 'CSE',
-    graduationYear: 2025
+    graduationYear: new Date().getFullYear()
   });
   const [loading, setLoading] = useState(false);
   const { register, user } = useAuth();
@@ -54,7 +54,9 @@ const Register = () => {
   };
 
   const branches = ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'Other'];
-  const years = [2025, 2026, 2027, 2028];
+  // Graduation-year options roll with the current year instead of a frozen list.
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 6 }, (_, i) => currentYear - 1 + i);
 
   return (
     <div className="min-h-screen gradient-dark flex items-center justify-center px-4 py-8">

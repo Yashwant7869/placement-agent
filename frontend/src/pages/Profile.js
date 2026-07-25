@@ -20,7 +20,7 @@ const Profile = () => {
     name: user?.name || '',
     college: user?.college || '',
     branch: user?.branch || 'CSE',
-    graduationYear: user?.graduationYear || 2025,
+    graduationYear: user?.graduationYear || new Date().getFullYear(),
     cgpa: user?.cgpa || '',
     skills: user?.skills?.join(', ') || '',
     links: {
@@ -60,7 +60,16 @@ const Profile = () => {
   ];
 
   const branches = ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'Other'];
-  const years = [2025, 2026, 2027, 2028];
+  // Graduation-year options roll with the current year instead of a frozen list.
+  const years = (() => {
+    const currentYear = new Date().getFullYear();
+    const list = Array.from({ length: 6 }, (_, i) => currentYear - 1 + i);
+    if (formData.graduationYear && !list.includes(formData.graduationYear)) {
+      list.push(formData.graduationYear);
+      list.sort((a, b) => a - b);
+    }
+    return list;
+  })();
 
   return (
     <div className="animate-fade-in">

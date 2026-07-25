@@ -172,8 +172,11 @@ class GoogleJobsScraper extends BaseScraper {
   }
 
   getDefaultQueries() {
+    // Target the current hiring season; the year is never pinned to a
+    // fixed value that would go stale.
+    const hiringYear = new Date().getFullYear();
     return [
-      'software developer fresher 2025',
+      `software developer fresher ${hiringYear}`,
       'software engineer campus placement',
       'SDE fresher hiring',
       'data analyst fresher',
@@ -185,7 +188,7 @@ class GoogleJobsScraper extends BaseScraper {
       'internship data science',
       'remote developer India',
       'tech startup hiring India',
-      'MNC bulk hiring 2025'
+      `MNC bulk hiring ${hiringYear}`
     ];
   }
 }

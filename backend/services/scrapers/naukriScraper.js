@@ -87,11 +87,9 @@ class NaukriScraper extends BaseScraper {
                 description: description || `${title} at ${company}`,
                 type: category.type || 'full-time',
                 salary: salary,
-                eligibility: {
-                  branches: ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'All'],
-                  graduationYears: [2025, 2026, 2027],
-                  minCGPA: 0
-                },
+                // Do not guess eligibility for every Naukri listing. BaseScraper
+                // extracts only criteria explicitly present in the source snippet.
+                eligibility: this.extractEligibility(description),
                 skills: tags.map(t => ({ name: t, required: false })),
                 applicationLink,
                 sourceUrl: url,

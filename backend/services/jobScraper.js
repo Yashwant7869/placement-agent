@@ -1,13 +1,14 @@
 /**
  * Job Scraper Service
  * Main service that coordinates all job scrapers
+ * PRODUCTION-ONLY: No mock data, real job scraping only
  */
 
 const scraperManager = require('./scrapers/index');
 const Job = require('../models/Job');
 const contactFinder = require('./contactFinder');
 
-// Import all scrapers
+// Import all scrapers - PRODUCTION ONLY
 const googleJobsScraper = require('./scrapers/googleJobsScraper');
 const naukriScraper = require('./scrapers/naukriScraper');
 const linkedinScraper = require('./scrapers/linkedinScraper');
@@ -17,6 +18,9 @@ const unstopScraper = require('./scrapers/unstopScraper');
 const companyCareerScraper = require('./scrapers/companyCareerScraper');
 const geeksforgeeksScraper = require('./scrapers/geeksforgeeksScraper');
 const wellfoundScraper = require('./scrapers/wellfoundScraper');
+const alternativeScraper = require('./scrapers/alternativeScraper');
+const productionScraper = require('./scrapers/productionScraper');
+const rssJobScraper = require('./scrapers/rssJobScraper');
 
 class JobScraperService {
   constructor() {
@@ -28,25 +32,46 @@ class JobScraperService {
   initialize() {
     if (this.initialized) return;
 
-    // Register all scrapers
-    scraperManager.register('Google Jobs', googleJobsScraper);
-    scraperManager.register('Naukri', naukriScraper);
+    // Register all PRODUCTION scrapers - NO MOCK DATA
+    // Production scraper first (most reliable)
+    scraperManager.register('Production Jobs', productionScraper);
+    
+    // RSS and public feeds (reliable, no API key needed)
+    scraperManager.register('RSS & Public Feeds', rssJobScraper);
+    
+    // Then other production scrapers
     scraperManager.register('LinkedIn', linkedinScraper);
-    scraperManager.register('Internshala', internshalaScraper);
     scraperManager.register('Indeed', indeedScraper);
+    scraperManager.register('Naukri', naukriScraper);
+    scraperManager.register('Google Jobs', googleJobsScraper);
+    scraperManager.register('Internshala', internshalaScraper);
     scraperManager.register('Unstop', unstopScraper);
     scraperManager.register('Company Pages', companyCareerScraper);
     scraperManager.register('GeeksforGeeks', geeksforgeeksScraper);
     scraperManager.register('Wellfound', wellfoundScraper);
+    scraperManager.register('Alternative Sources', alternativeScraper);
 
     this.initialized = true;
-    console.log('✅ Job Scraper Service initialized with 9 scrapers');
+    console.log('✅ Job Scraper Service initialized with 12 PRODUCTION scrapers (NO MOCK DATA)');
   }
 
-  // Run all scrapers
+  // Run all scrapers - PRODUCTION ONLY
   async scrapeAllSources(options = {}) {
-    console.log('🚀 Starting comprehensive job scraping...');
-    return await scraperManager.runAll(options);
+    console.log('🚀 Starting PRODUCTION job scraping (no mock data)...');
+    
+    try {
+      const results = await scraperManager.runAll(options);
+      
+      // Log results
+      if (results.success === 0) {
+        console.log('⚠️  No jobs scraped from any source. Check network connection and scraper configuration.');
+      }
+      
+      return results;
+    } catch (error) {
+      console.error('❌ Error running production scrapers:', error.message);
+      throw error;
+    }
   }
 
   // Run specific scraper

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { jobAPI, authAPI, resumeAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import { formatCompensation, hasCompensation } from '../utils/jobFormat';
 import {
   MapPinIcon,
   CurrencyRupeeIcon,
@@ -128,10 +129,10 @@ const JobDetail = () => {
                   <MapPinIcon className="h-5 w-5 mr-1" />
                   {job.location || 'Not specified'}
                 </span>
-                {job.salary && job.salary.min && (
+                {hasCompensation(job.salary) && (
                   <span className="flex items-center text-gray-500">
                     <CurrencyRupeeIcon className="h-5 w-5 mr-1" />
-                    {(job.salary.min / 100000).toFixed(0)}-{(job.salary.max / 100000).toFixed(0)} LPA
+                    {formatCompensation(job.salary)}
                   </span>
                 )}
                 {job.applicationDeadline && (
@@ -202,7 +203,7 @@ const JobDetail = () => {
               className="flex items-center justify-center px-6 py-3 text-indigo-600 hover:text-indigo-700"
             >
               <ArrowTopRightOnSquareIcon className="h-5 w-5 mr-2" />
-              Official Link
+              View Source Posting
             </a>
           </div>
         </div>
@@ -231,9 +232,20 @@ const JobDetail = () => {
           {activeTab === 'overview' && (
             <div>
               <h3 className="text-lg font-semibold mb-4">Job Description</h3>
-              <div className="prose max-w-none text-gray-700">
-                {job.description}
+              <div className="prose max-w-none text-gray-700 whitespace-pre-wrap">
+                {job.description || 'The source did not publish a job description. Please review the official posting.'}
               </div>
+              {(job.source?.url || job.applicationLink) && (
+                <a
+                  href={job.source?.url || job.applicationLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center mt-4 text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                >
+                  View original posting{job.source?.platform ? ` on ${job.source.platform}` : ''}
+                  <ArrowTopRightOnSquareIcon className="h-4 w-4 ml-1" />
+                </a>
+              )}
 
               {/* Discovered Contacts */}
               {contactEmails.length > 0 && (
@@ -318,18 +330,18 @@ const JobDetail = () => {
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Branches</p>
                     <p className="font-medium">
-                      {job.eligibility?.branches?.join(', ') || 'All Branches'}
+                      {job.eligibility?.branches?.length ? job.eligibility.branches.join(', ') : 'Not specified in the posting'}
                     </p>
                   </div>
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Graduation Year</p>
                     <p className="font-medium">
-                      {job.eligibility?.graduationYears?.join(', ') || 'All Years'}
+                      {job.eligibility?.graduationYears?.length ? job.eligibility.graduationYears.join(', ') : 'Not specified in the posting'}
                     </p>
                   </div>
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Minimum CGPA</p>
-                    <p className="font-medium">{job.eligibility?.minCGPA || 'No requirement'}</p>
+                    <p className="font-medium">{job.eligibility?.minCGPA ? job.eligibility.minCGPA : 'Not specified in the posting'}</p>
                   </div>
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Job Type</p>

@@ -46,7 +46,9 @@ const jobSchema = new mongoose.Schema({
     min: Number,
     max: Number,
     currency: { type: String, default: 'INR' },
-    period: { type: String, enum: ['yearly', 'monthly', 'stipend'], default: 'yearly' }
+    period: { type: String, enum: ['yearly', 'monthly', 'stipend'], default: 'yearly' },
+    // Exact compensation text published by the source, retained for auditing.
+    raw: String
   },
   eligibility: {
     branches: [{

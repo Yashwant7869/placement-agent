@@ -128,6 +128,7 @@ class BaseScraper {
       company: this.cleanString(data.company),
       companyLogo: data.companyLogo || this.generateLogoUrl(data.company),
       companyWebsite: data.companyWebsite || '',
+      // Never manufacture a JD. A listing without its source JD is rejected below.
       description: this.cleanString(data.description || ''),
       shortDescription: this.cleanString(data.shortDescription || data.description?.substring(0, 200) || ''),
       type: this.normalizeJobType(data.type),
@@ -135,12 +136,14 @@ class BaseScraper {
       location: this.cleanString(data.location || ''),
       isRemote: data.isRemote || this.isRemoteJob(data.location, data.title),
       salary: this.normalizeSalary(data.salary),
+      // Missing eligibility means "not disclosed", not a guessed set of branches,
+      // batches, CGPA, or backlogs.
       eligibility: {
-        branches: data.eligibility?.branches || ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'All'],
-        graduationYears: data.eligibility?.graduationYears || [2025, 2026, 2027],
-        minCGPA: data.eligibility?.minCGPA || 0,
-        maxBacklogs: data.eligibility?.maxBacklogs || 0,
-        batch: data.eligibility?.batch || []
+        branches: Array.isArray(data.eligibility?.branches) ? data.eligibility.branches : [],
+        graduationYears: Array.isArray(data.eligibility?.graduationYears) ? data.eligibility.graduationYears : [],
+        minCGPA: Number.isFinite(data.eligibility?.minCGPA) ? data.eligibility.minCGPA : undefined,
+        maxBacklogs: Number.isFinite(data.eligibility?.maxBacklogs) ? data.eligibility.maxBacklogs : undefined,
+        batch: Array.isArray(data.eligibility?.batch) ? data.eligibility.batch : []
       },
       skills: this.normalizeSkills(data.skills || []),
       applicationLink: data.applicationLink || '',
@@ -179,10 +182,20 @@ class BaseScraper {
 
   // Validate job data
   validateJobData(data) {
-    if (!data.title || !data.company) return false;
-    if (data.title.length < 3 || data.company.length < 2) return false;
+    if (!data.title || !data.company || !data.description) return false;
+    if (data.title.length < 3 || data.company.length < 2 || data.description.length < 30) return false;
     if (!data.applicationLink && !data.applicationEmail) return false;
-    return true;
+
+    // Some list scrapers used to generate one-line placeholder JDs. Do not
+    // persist those as if they came from an employer.
+    const description = data.description.toLowerCase();
+    const placeholders = [
+      `${data.title.toLowerCase()} at ${data.company.toLowerCase()}`,
+      `${data.title.toLowerCase()} position at ${data.company.toLowerCase()}`,
+      `internship at ${data.company.toLowerCase()}`,
+      `remote position: ${data.title.toLowerCase()} at ${data.company.toLowerCase()}`
+    ];
+    return !placeholders.some(placeholder => description.startsWith(placeholder));
   }
 
   // Extract a contact/recruiter email address from free text (job descriptions
@@ -234,27 +247,33 @@ class BaseScraper {
   }
 
   normalizeSalary(salary) {
-    if (!salary) return { min: 0, max: 0, currency: 'INR', period: 'yearly' };
-    if (typeof salary === 'object') return salary;
-    
-    // Try to parse salary string
-    const salaryStr = String(salary);
-    const numbers = salaryStr.match(/\d+/g);
-    
-    if (numbers && numbers.length >= 2) {
-      let min = parseInt(numbers[0]);
-      let max = parseInt(numbers[1]);
-      
-      // Convert LPA to actual numbers
-      if (salaryStr.toLowerCase().includes('lpa') || salaryStr.toLowerCase().includes('lakh')) {
-        min *= 100000;
-        max *= 100000;
-      }
-      
-      return { min, max, currency: 'INR', period: 'yearly' };
+    if (!salary) return undefined;
+    if (typeof salary === 'object') {
+      if (!salary.min && !salary.max) return undefined;
+      return { ...salary, raw: salary.raw || undefined };
     }
-    
-    return { min: 0, max: 0, currency: 'INR', period: 'yearly' };
+
+    // Preserve the publisher's wording and only derive values when the unit is
+    // unambiguous. This prevents stipends from being displayed as LPA.
+    const raw = String(salary).replace(/\s+/g, ' ').trim();
+    const values = raw.match(/\d+(?:[,.]\d+)?/g)?.map(value => Number(value.replace(/,/g, ''))) || [];
+    if (!values.length) return undefined;
+
+    const lower = raw.toLowerCase();
+    const isLakh = /\blpa\b|lakhs?\b/.test(lower);
+    const isMonthly = /\/\s*(month|mo)\b|per\s*month|monthly/.test(lower);
+    const isStipend = /stipend/.test(lower);
+    const multiplier = isLakh ? 100000 : 1;
+    const min = Math.round(values[0] * multiplier);
+    const max = Math.round((values[1] || values[0]) * multiplier);
+
+    return {
+      min,
+      max,
+      currency: /\$|usd|dollars?/.test(lower) ? 'USD' : 'INR',
+      period: isStipend ? 'stipend' : (isMonthly ? 'monthly' : 'yearly'),
+      raw
+    };
   }
 
   normalizeSkills(skills) {

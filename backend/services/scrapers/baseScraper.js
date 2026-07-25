@@ -36,19 +36,34 @@ class BaseScraper {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
             'Accept-Language': 'en-US,en;q=0.5',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Connection': 'keep-alive',
+            'Upgrade-Insecure-Requests': '1',
             ...headers
           },
           params,
-          timeout: this.timeout
+          timeout: this.timeout,
+          // Add these to handle network issues
+          maxRedirects: 5,
+          validateStatus: (status) => status < 500
         });
 
         return response;
       } catch (error) {
-        if (attempt === retries) throw error;
+        const isNetworkError = error.code === 'ECONNRESET' || 
+                              error.code === 'ECONNREFUSED' || 
+                              error.code === 'ETIMEDOUT' ||
+                              error.message.includes('network socket disconnected') ||
+                              error.message.includes('TLS connection');
+        
+        if (attempt === retries || !isNetworkError) {
+          console.error(`❌ ${this.name}: Failed to fetch ${url} after ${attempt} attempts:`, error.message);
+          throw error;
+        }
         
         // Rate limit or server error - wait and retry
         const waitTime = this.rateLimit * attempt;
-        console.log(`⚠️ ${this.name}: Retry ${attempt}/${retries} after ${waitTime}ms`);
+        console.log(`⚠️ ${this.name}: Retry ${attempt}/${retries} after ${waitTime}ms (${error.message})`);
         await this.sleep(waitTime);
       }
     }

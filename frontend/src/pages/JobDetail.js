@@ -92,6 +92,20 @@ const JobDetail = () => {
     { id: 'prep', label: 'Interview Prep' }
   ];
 
+  const eligibility = job.eligibility || {};
+  const branches = (eligibility.branches || []).includes('All')
+    ? 'All branches'
+    : (eligibility.branches || []).join(', ');
+  const graduationYears = (eligibility.graduationYears || [])
+    .filter(year => Number.isInteger(Number(year)) && Number(year) >= 2000)
+    .join(', ');
+  // Older records used zero as a schema default. It did not come from the
+  // source, so treat it as undisclosed instead of presenting it as a criterion.
+  const minCGPA = Number(eligibility.minCGPA) > 0 ? eligibility.minCGPA : null;
+  const hasBacklogCriterion = (eligibility.disclosedFields || []).includes('maxBacklogs')
+    && eligibility.maxBacklogs !== undefined
+    && eligibility.maxBacklogs !== null;
+
   const contactEmails = (() => {
     const contacts = (job.contactEmails || []).filter(contact => contact.email);
     if (job.applicationEmail && !contacts.some(contact => contact.email === job.applicationEmail)) {
@@ -368,19 +382,31 @@ const JobDetail = () => {
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Branches</p>
                     <p className="font-medium">
-                      {job.eligibility?.branches?.length ? job.eligibility.branches.join(', ') : 'Not specified in the posting'}
+                      {branches || 'Not specified in the posting'}
                     </p>
                   </div>
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Graduation Year</p>
                     <p className="font-medium">
-                      {job.eligibility?.graduationYears?.length ? job.eligibility.graduationYears.join(', ') : 'Not specified in the posting'}
+                      {graduationYears || 'Not specified in the posting'}
                     </p>
                   </div>
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Minimum CGPA</p>
-                    <p className="font-medium">{job.eligibility?.minCGPA ? job.eligibility.minCGPA : 'Not specified in the posting'}</p>
+                    <p className="font-medium">{minCGPA ?? 'Not specified in the posting'}</p>
                   </div>
+                  <div className="p-4 bg-gray-50 rounded-lg">
+                    <p className="text-sm text-gray-500">Maximum Backlogs</p>
+                    <p className="font-medium">
+                      {hasBacklogCriterion ? eligibility.maxBacklogs : 'Not specified in the posting'}
+                    </p>
+                  </div>
+                  {(eligibility.batch || []).length > 0 && (
+                    <div className="p-4 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-500">Batch</p>
+                      <p className="font-medium">{eligibility.batch.join(', ')}</p>
+                    </div>
+                  )}
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-500">Job Type</p>
                     <p className="font-medium capitalize">{job.type}</p>

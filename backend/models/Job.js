@@ -56,9 +56,16 @@ const jobSchema = new mongoose.Schema({
       enum: ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'All', 'Other']
     }],
     graduationYears: [Number],
-    minCGPA: { type: Number, default: 0 },
-    maxBacklogs: { type: Number, default: 0 },
-    batch: [String]
+    // No default: zero and "not disclosed" have different meanings.
+    minCGPA: Number,
+    maxBacklogs: Number,
+    batch: [String],
+    // Tracks fields actually found in the posting (also disambiguates legacy
+    // zero defaults from an explicit "no active backlogs" requirement).
+    disclosedFields: [{
+      type: String,
+      enum: ['branches', 'graduationYears', 'minCGPA', 'maxBacklogs', 'batch']
+    }]
   },
   skills: [{
     name: String,

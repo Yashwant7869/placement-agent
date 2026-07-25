@@ -141,14 +141,11 @@ class BaseScraper {
       isRemote: data.isRemote || this.isRemoteJob(data.location, data.title),
       salary: this.normalizeSalary(data.salary),
       // Missing eligibility means "not disclosed", not a guessed set of branches,
-      // batches, CGPA, or backlogs.
-      eligibility: {
-        branches: Array.isArray(data.eligibility?.branches) ? data.eligibility.branches : [],
-        graduationYears: Array.isArray(data.eligibility?.graduationYears) ? data.eligibility.graduationYears : [],
-        minCGPA: Number.isFinite(data.eligibility?.minCGPA) ? data.eligibility.minCGPA : undefined,
-        maxBacklogs: Number.isFinite(data.eligibility?.maxBacklogs) ? data.eligibility.maxBacklogs : undefined,
-        batch: Array.isArray(data.eligibility?.batch) ? data.eligibility.batch : []
-      },
+      // batches, CGPA, or backlogs. Fill gaps only from explicit source wording.
+      eligibility: this.normalizeEligibility(
+        data.eligibility,
+        [data.description, data.shortDescription, data.rawText].filter(Boolean).join(' ')
+      ),
       skills: this.normalizeSkills(data.skills || []),
       applicationLink: data.applicationLink || '',
       applicationEmail: this.cleanString(data.applicationEmail || '') || this.extractEmail(data.description || '') || this.extractEmail(data.rawText || ''),
@@ -283,6 +280,98 @@ class BaseScraper {
       currency: /\$|usd|dollars?/.test(lower) ? 'USD' : 'INR',
       period: isStipend ? 'stipend' : (isMonthly ? 'monthly' : 'yearly'),
       raw
+    };
+  }
+
+  // Extract only eligibility that is explicitly stated near qualification words.
+  // This deliberately prefers an empty value over misleading every candidate.
+  extractEligibility(text = '') {
+    const source = String(text).replace(/\s+/g, ' ').trim();
+    if (!source) return { branches: [], graduationYears: [], batch: [] };
+
+    const eligibilityContext = source
+      .split(/[.!?;|\n]+/)
+      .filter(part => /eligib|qualif|degree|branch|discipline|graduate|graduat|pass\s*out|batch|cgpa|gpa|backlog|b\.?\s*(?:tech|e)|m\.?\s*tech|bachelor|master/i.test(part))
+      .join(' ');
+
+    const context = eligibilityContext || '';
+    const branches = [];
+    const branchPatterns = [
+      ['CSE', /\b(?:cse|computer science(?:\s+(?:and|&)\s+engineering)?)\b/i],
+      ['IT', /\binformation technology\b/i],
+      ['ECE', /\b(?:ece|electronics\s+(?:and|&)\s+communication)\b/i],
+      ['EEE', /\b(?:eee|electrical\s+(?:and|&)\s+electronics)\b/i],
+      ['ME', /\b(?:mechanical(?:\s+engineering)?|mech)\b/i],
+      ['CE', /\b(?:civil(?:\s+engineering)?|ce)\b/i]
+    ];
+
+    if (/\b(?:all|any)\s+(?:engineering\s+)?(?:branches|branch|disciplines?)\b/i.test(context)) {
+      branches.push('All');
+    } else {
+      branchPatterns.forEach(([name, pattern]) => {
+        if (pattern.test(context)) branches.push(name);
+      });
+      // Keep the short acronym case-sensitive so ordinary prose containing the
+      // pronoun "it" is never interpreted as the Information Technology branch.
+      if (/\bIT\b/.test(context)) branches.push('IT');
+      if (/\b(?:bca|mca|bsc|b\.sc|msc|m\.sc)\b/i.test(context)) branches.push('Other');
+    }
+
+    const graduationYears = [];
+    const yearExpressions = context.match(/(?:batch|graduat(?:e|ing|ion)?|pass\s*out|class\s+of)[^.!?;]{0,50}/gi) || [];
+    yearExpressions.forEach(expression => {
+      (expression.match(/\b20\d{2}\b/g) || []).forEach(year => {
+        const number = Number(year);
+        if (number >= 2000 && number <= 2100) graduationYears.push(number);
+      });
+    });
+
+    const cgpaMatch = context.match(/(?:minimum|min\.?|at\s+least)?\s*(\d(?:\.\d{1,2})?)\s*(?:\/\s*10\s*)?(?:cgpa|gpa)\b/i)
+      || context.match(/(?:cgpa|gpa)\s*(?:of|>=?|minimum|min\.?)?\s*(\d(?:\.\d{1,2})?)/i);
+    const backlogMatch = context.match(/(?:maximum|max\.?|up\s+to)\s*(\d+)\s*(?:active\s+)?backlogs?\b/i)
+      || (/\bno\s+(?:active\s+)?backlogs?\b/i.test(context) ? [null, '0'] : null);
+
+    return {
+      branches: [...new Set(branches)],
+      graduationYears: [...new Set(graduationYears)].sort(),
+      minCGPA: cgpaMatch ? Number(cgpaMatch[1]) : undefined,
+      maxBacklogs: backlogMatch ? Number(backlogMatch[1]) : undefined,
+      batch: [],
+      disclosedFields: [
+        branches.length && 'branches',
+        graduationYears.length && 'graduationYears',
+        cgpaMatch && 'minCGPA',
+        backlogMatch && 'maxBacklogs'
+      ].filter(Boolean)
+    };
+  }
+
+  normalizeEligibility(eligibility, sourceText = '') {
+    const extracted = this.extractEligibility(sourceText);
+    const supplied = eligibility && typeof eligibility === 'object' ? eligibility : {};
+    const finiteOrUndefined = value => {
+      const number = typeof value === 'string' && value.trim() ? Number(value) : value;
+      return Number.isFinite(number) ? number : undefined;
+    };
+
+    return {
+      branches: Array.isArray(supplied.branches) && supplied.branches.length
+        ? [...new Set(supplied.branches)] : extracted.branches,
+      graduationYears: Array.isArray(supplied.graduationYears) && supplied.graduationYears.length
+        ? [...new Set(supplied.graduationYears.map(Number).filter(Number.isFinite))] : extracted.graduationYears,
+      minCGPA: finiteOrUndefined(supplied.minCGPA) ?? extracted.minCGPA,
+      maxBacklogs: finiteOrUndefined(supplied.maxBacklogs) ?? extracted.maxBacklogs,
+      batch: Array.isArray(supplied.batch) && supplied.batch.length ? supplied.batch : extracted.batch,
+      disclosedFields: Array.isArray(supplied.disclosedFields)
+        ? supplied.disclosedFields
+        : [
+            ...(Array.isArray(supplied.branches) && supplied.branches.length ? ['branches'] : []),
+            ...(Array.isArray(supplied.graduationYears) && supplied.graduationYears.length ? ['graduationYears'] : []),
+            ...(finiteOrUndefined(supplied.minCGPA) !== undefined ? ['minCGPA'] : []),
+            ...(finiteOrUndefined(supplied.maxBacklogs) !== undefined ? ['maxBacklogs'] : []),
+            ...(Array.isArray(supplied.batch) && supplied.batch.length ? ['batch'] : []),
+            ...extracted.disclosedFields
+          ].filter((field, index, fields) => fields.indexOf(field) === index)
     };
   }
 

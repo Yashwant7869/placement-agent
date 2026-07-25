@@ -76,6 +76,10 @@ class ScraperManager extends EventEmitter {
           .map(s => [s, this.scrapers.get(s)]);
       }
 
+      // Do not run a source which has deliberately been disabled in its
+      // configuration. This also makes the source status endpoint truthful.
+      scrapersToRun = scrapersToRun.filter(([_, scraper]) => scraper.enabled !== false);
+
       // Filter by job type if specified
       if (jobType !== 'all') {
         scrapersToRun = scrapersToRun.filter(([_, s]) => 

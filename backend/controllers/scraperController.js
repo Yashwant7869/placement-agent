@@ -30,12 +30,25 @@ exports.getScrapers = async (req, res, next) => {
 exports.runAllScrapers = async (req, res, next) => {
   try {
     const { sources, concurrency, jobType, limit } = req.body;
+    const availableSources = jobScraperService.getAvailableScrapers()
+      .filter(scraper => scraper.enabled)
+      .map(scraper => scraper.name);
+    const requestedSources = Array.isArray(sources)
+      ? sources.filter(source => availableSources.includes(source))
+      : 'all';
+
+    if (Array.isArray(sources) && requestedSources.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Choose at least one available job source.'
+      });
+    }
 
     // Run scrapers in the background so the request doesn't time out.
     // New jobs are saved to the database as each scraper finishes.
     jobScraperService.scrapeAllSources({
-      sources: sources || 'all',
-      concurrency: concurrency || 3,
+      sources: requestedSources,
+      concurrency: Math.min(Math.max(parseInt(concurrency) || 3, 1), 5),
       jobType: jobType || 'all',
       limit: limit || 100
     })
@@ -44,6 +57,7 @@ exports.runAllScrapers = async (req, res, next) => {
 
     res.status(202).json({
       success: true,
+      sources: requestedSources === 'all' ? availableSources : requestedSources,
       message: 'Job scraping started. New jobs will appear shortly.'
     });
   } catch (err) {

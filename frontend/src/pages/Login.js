@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
+import { motion } from 'framer-motion';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -10,6 +12,7 @@ const Login = () => {
   });
   const [loading, setLoading] = useState(false);
   const { login, user } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   // Redirect if already logged in
@@ -38,8 +41,13 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen gradient-dark flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
+    <div className="min-h-screen gradient-dark dark:bg-dark-950 flex items-center justify-center px-4 py-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="max-w-md w-full"
+      >
         {/* Logo */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center">
@@ -52,10 +60,10 @@ const Login = () => {
         </div>
 
         {/* Login Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="bg-white dark:bg-dark-800 rounded-2xl shadow-xl p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                 Email Address
               </label>
               <input
@@ -70,7 +78,7 @@ const Login = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                 Password
               </label>
               <input
@@ -86,10 +94,10 @@ const Login = () => {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center">
-                <input type="checkbox" className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                <span className="ml-2 text-sm text-gray-600">Remember me</span>
+                <input type="checkbox" className="rounded border-gray-300 dark:border-dark-600 text-indigo-600 focus:ring-indigo-500 dark:bg-dark-700" />
+                <span className="ml-2 text-sm text-gray-600 dark:text-dark-300">Remember me</span>
               </label>
-              <a href="#" className="text-sm text-indigo-600 hover:text-indigo-700">
+              <a href="#" className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">
                 Forgot password?
               </a>
             </div>
@@ -108,26 +116,26 @@ const Login = () => {
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-600 dark:text-dark-300">
               Don't have an account?{' '}
-              <Link to="/register" className="text-indigo-600 font-medium hover:text-indigo-700">
+              <Link to="/register" className="text-indigo-600 dark:text-indigo-400 font-medium hover:text-indigo-700 dark:hover:text-indigo-300">
                 Sign up free
               </Link>
             </p>
           </div>
 
           {/* Demo credentials */}
-          <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-            <p className="text-xs text-gray-500 text-center mb-2">Demo Credentials:</p>
-            <p className="text-xs text-gray-600 text-center">
-              Email: <span className="font-mono">rahul@example.com</span>
+          <div className="mt-6 p-4 bg-gray-50 dark:bg-dark-700/50 rounded-lg">
+            <p className="text-xs text-gray-500 dark:text-dark-400 text-center mb-2">Demo Credentials:</p>
+            <p className="text-xs text-gray-600 dark:text-dark-300 text-center">
+              Email: <span className="font-mono text-indigo-600 dark:text-indigo-400">rahul@example.com</span>
             </p>
-            <p className="text-xs text-gray-600 text-center">
-              Password: <span className="font-mono">password123</span>
+            <p className="text-xs text-gray-600 dark:text-dark-300 text-center">
+              Password: <span className="font-mono text-indigo-600 dark:text-indigo-400">password123</span>
             </p>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

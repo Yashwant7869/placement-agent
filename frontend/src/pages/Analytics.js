@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { analyticsAPI } from '../services/api';
+import { motion } from 'framer-motion';
 import {
   ChartBarIcon,
   CurrencyRupeeIcon,
@@ -59,17 +60,21 @@ const Analytics = () => {
   }
 
   return (
-    <div className="animate-fade-in">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Analytics & Insights</h1>
-        <p className="text-gray-600 mt-1">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="space-y-6"
+    >
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-50">Analytics & Insights</h1>
+        <p className="text-gray-600 dark:text-dark-300 mt-1">
           Market trends, salary data, and competition analysis
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
-        <div className="flex border-b border-gray-200 overflow-x-auto">
+      <div className="card mb-6">
+        <div className="flex border-b border-gray-200 dark:border-dark-700 overflow-x-auto">
           {tabs.map(tab => {
             const Icon = tab.icon;
             return (
@@ -78,8 +83,8 @@ const Analytics = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors ${
                   activeTab === tab.id
-                    ? 'text-indigo-600 border-b-2 border-indigo-600'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600'
+                    : 'text-gray-500 dark:text-dark-400 hover:text-gray-700 dark:hover:text-dark-200'
                 }`}
               >
                 <Icon className="h-5 w-5 mr-2" />
@@ -89,15 +94,15 @@ const Analytics = () => {
           })}
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {/* Trends Tab */}
           {activeTab === 'trends' && trends && (
             <div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                 {trends.byType?.map((type, i) => (
-                  <div key={i} className="bg-gray-50 rounded-xl p-4 text-center">
-                    <p className="text-3xl font-bold text-indigo-600">{type.count}</p>
-                    <p className="text-sm text-gray-600 capitalize">{type._id}</p>
+                  <div key={i} className="bg-gray-50 dark:bg-dark-800/50 rounded-xl p-4 text-center">
+                    <p className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">{type.count}</p>
+                    <p className="text-sm text-gray-600 dark:text-dark-300 capitalize">{type._id}</p>
                   </div>
                 ))}
               </div>
@@ -276,7 +281,7 @@ const Analytics = () => {
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 

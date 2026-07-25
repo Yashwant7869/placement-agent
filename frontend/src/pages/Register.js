@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import { motion } from 'framer-motion';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -54,13 +55,17 @@ const Register = () => {
   };
 
   const branches = ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'Other'];
-  // Graduation-year options roll with the current year instead of a frozen list.
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 6 }, (_, i) => currentYear - 1 + i);
 
   return (
-    <div className="min-h-screen gradient-dark flex items-center justify-center px-4 py-8">
-      <div className="max-w-lg w-full">
+    <div className="min-h-screen gradient-dark dark:bg-dark-950 flex items-center justify-center px-4 py-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="max-w-lg w-full"
+      >
         {/* Logo */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center">
@@ -73,11 +78,11 @@ const Register = () => {
         </div>
 
         {/* Register Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="bg-white dark:bg-dark-800 rounded-2xl shadow-xl p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                   Full Name *
                 </label>
                 <input
@@ -91,7 +96,7 @@ const Register = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                   College/University
                 </label>
                 <input
@@ -106,7 +111,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                 Email Address *
               </label>
               <input
@@ -120,9 +125,9 @@ const Register = () => {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                   Branch
                 </label>
                 <select
@@ -137,7 +142,7 @@ const Register = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                   Graduation Year
                 </label>
                 <select
@@ -153,9 +158,9 @@ const Register = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                   Password *
                 </label>
                 <input
@@ -169,7 +174,7 @@ const Register = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">
                   Confirm Password *
                 </label>
                 <input
@@ -185,12 +190,12 @@ const Register = () => {
             </div>
 
             <div className="flex items-start">
-              <input type="checkbox" required className="mt-1 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-              <span className="ml-2 text-sm text-gray-600">
+              <input type="checkbox" required className="mt-1 rounded border-gray-300 dark:border-dark-600 text-indigo-600 focus:ring-indigo-500 dark:bg-dark-700" />
+              <span className="ml-2 text-sm text-gray-600 dark:text-dark-300">
                 I agree to the{' '}
-                <a href="#" className="text-indigo-600 hover:underline">Terms of Service</a>
+                <a href="#" className="text-indigo-600 dark:text-indigo-400 hover:underline">Terms of Service</a>
                 {' '}and{' '}
-                <a href="#" className="text-indigo-600 hover:underline">Privacy Policy</a>
+                <a href="#" className="text-indigo-600 dark:text-indigo-400 hover:underline">Privacy Policy</a>
               </span>
             </div>
 
@@ -208,15 +213,15 @@ const Register = () => {
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-600 dark:text-dark-300">
               Already have an account?{' '}
-              <Link to="/login" className="text-indigo-600 font-medium hover:text-indigo-700">
+              <Link to="/login" className="text-indigo-600 dark:text-indigo-400 font-medium hover:text-indigo-700 dark:hover:text-indigo-300">
                 Sign in
               </Link>
             </p>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

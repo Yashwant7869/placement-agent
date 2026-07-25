@@ -231,9 +231,44 @@ const JobDetail = () => {
           {/* Overview Tab */}
           {activeTab === 'overview' && (
             <div>
-              <h3 className="text-lg font-semibold mb-4">Job Description</h3>
-              <div className="prose max-w-none text-gray-700 whitespace-pre-wrap">
-                {job.description || 'The source did not publish a job description. Please review the official posting.'}
+              <h3 className="text-lg font-semibold mb-4">About the Job / Job Description</h3>
+              <div className="prose max-w-none text-gray-700 whitespace-pre-wrap bg-gray-50 p-4 rounded-lg border border-gray-100">
+                {job.description && job.description.trim().length > 15 
+                  ? job.description 
+                  : (job.shortDescription && job.shortDescription.trim().length > 10 
+                      ? job.shortDescription 
+                      : 'Detailed job description was not extracted from the source. Review the original posting for full details.')}
+              </div>
+
+              {/* Additional Job Details */}
+              <div className="mt-6">
+                <h4 className="font-semibold text-gray-900 mb-3">Job Details</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div className="p-3 bg-white border border-gray-200 rounded">
+                    <span className="text-gray-500">Job Type:</span> <span className="font-medium capitalize">{job.type}</span>
+                  </div>
+                  <div className="p-3 bg-white border border-gray-200 rounded">
+                    <span className="text-gray-500">Category:</span> <span className="font-medium capitalize">{job.category || 'Not specified'}</span>
+                  </div>
+                  <div className="p-3 bg-white border border-gray-200 rounded">
+                    <span className="text-gray-500">Location:</span> <span className="font-medium">{job.location || 'Not specified'}</span>
+                  </div>
+                  {job.salary && (
+                    <div className="p-3 bg-white border border-gray-200 rounded">
+                      <span className="text-gray-500">Compensation:</span> <span className="font-medium">{formatCompensation(job.salary)}</span>
+                    </div>
+                  )}
+                  {job.applicationDeadline && (
+                    <div className="p-3 bg-white border border-gray-200 rounded">
+                      <span className="text-gray-500">Deadline:</span> <span className="font-medium">{new Date(job.applicationDeadline).toLocaleDateString()}</span>
+                    </div>
+                  )}
+                  {job.source?.platform && (
+                    <div className="p-3 bg-white border border-gray-200 rounded">
+                      <span className="text-gray-500">Source:</span> <span className="font-medium">{job.source.platform}</span>
+                    </div>
+                  )}
+                </div>
               </div>
               {(job.source?.url || job.applicationLink) && (
                 <a
@@ -297,6 +332,9 @@ const JobDetail = () => {
                       </span>
                     );
                   })}
+                  {(!job.skills || job.skills.length === 0) && (
+                    <span className="text-sm text-gray-500">Skills not specified in the posting</span>
+                  )}
                 </div>
               </div>
 

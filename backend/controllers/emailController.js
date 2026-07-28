@@ -84,7 +84,7 @@ exports.generateDraft = async (req, res, next) => {
       recruiterName: resolvedRecipientName,
       recruiterEmail: resolvedRecipient,
       aiGenerated: true,
-      aiModel: 'gemini-1.5-flash',
+      aiModel: geminiAI.modelName || 'gemini-2.5-flash',
       attachments: (() => {
         const resumeVersions = user.resumeVersions || [];
         // Handle case where resumeVersions might contain stringified JSON instead of objects

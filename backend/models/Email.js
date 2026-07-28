@@ -62,10 +62,10 @@ const emailSchema = new mongoose.Schema({
     repliedAt: Date
   },
   attachments: [{
-    name: String,
-    url: String,
-    type: String,
-    size: Number
+    name: { type: String },
+    url: { type: String },
+    type: { type: String },
+    size: { type: Number }
   }],
   tags: [String],
   notes: String

@@ -84,14 +84,27 @@ exports.generateDraft = async (req, res, next) => {
       recruiterName: resolvedRecipientName,
       recruiterEmail: resolvedRecipient,
       aiGenerated: true,
-      aiModel: 'gemini-1.5-flash-latest',
+      aiModel: 'gemini-1.5-flash',
       attachments: (() => {
-        const activeResume = (user.resumeVersions || []).find(rv => rv.isActive);
-        return activeResume ? [{
+        const resumeVersions = user.resumeVersions || [];
+        // Handle case where resumeVersions might contain stringified JSON instead of objects
+        const parseResume = (rv) => {
+          if (typeof rv === 'string') {
+            try {
+              return JSON.parse(rv);
+            } catch {
+              return null;
+            }
+          }
+          return rv;
+        };
+        const activeResume = resumeVersions.map(parseResume).find(rv => rv && rv.isActive);
+        if (!activeResume || !activeResume.fileUrl) return [];
+        return [{
           name: activeResume.name || 'resume',
           url: activeResume.fileUrl,
           type: 'application/pdf'
-        }] : [];
+        }];
       })(),
       metadata: {
         tips: emailContent.tips

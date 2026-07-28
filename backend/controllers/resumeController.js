@@ -4,7 +4,7 @@ const path = require('path');
 const geminiAI = require('../services/geminiAI');
 
 // Configure multer for file upload
-const path = require('path');
+ 
 const fs = require('fs');
 
 // Ensure upload directory exists

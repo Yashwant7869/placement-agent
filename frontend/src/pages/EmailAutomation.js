@@ -23,6 +23,7 @@ const EmailAutomation = () => {
   const [generating, setGenerating] = useState(false);
   const [scraping, setScraping] = useState(false);
   const [stats, setStats] = useState({});
+  const [jobSearch, setJobSearch] = useState('');
   const [composeData, setComposeData] = useState({
     type: 'application',
     recipientName: '',
@@ -64,9 +65,9 @@ const EmailAutomation = () => {
     }));
   };
 
-  const fetchJobs = async () => {
+  const fetchJobs = async (searchQuery = '') => {
     try {
-      const { data } = await jobAPI.getAll({ limit: 100 });
+      const { data } = await jobAPI.getAll({ limit: 200, search: searchQuery || undefined });
       const available = data.data || [];
       setJobs(available);
       const selected = available.find(job => job._id === searchParams.get('jobId'));
@@ -276,6 +277,13 @@ const EmailAutomation = () => {
                     {scraping ? 'Fetching real jobs…' : '🔄 Fetch real jobs'}
                   </button>
                 </div>
+                <input
+                  type="text"
+                  value={jobSearch}
+                  onChange={(e) => { setJobSearch(e.target.value); fetchJobs(e.target.value); }}
+                  placeholder="Search jobs by title or company..."
+                  className="input-field mb-2"
+                />
                 <select value={composeData.jobId} onChange={(e) => applySelectedJob(e.target.value)} className="input-field">
                   <option value="">Choose a job (optional)</option>
                   {jobs.map(job => {

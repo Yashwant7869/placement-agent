@@ -24,9 +24,9 @@ const postSchema = new mongoose.Schema({
   company: String,
   tags: [String],
   attachments: [{
-    name: String,
-    url: String,
-    type: String
+    name: { type: String },
+    url: { type: String },
+    type: { type: String }
   }],
   upvotes: [{
     type: mongoose.Schema.Types.ObjectId,

@@ -5,6 +5,7 @@ class GeminiAIService {
     this.apiKey = process.env.GEMINI_API_KEY;
     this.genAI = null;
     this.model = null;
+    this.modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     this.initialized = false;
   }
 
@@ -19,10 +20,11 @@ class GeminiAIService {
 
     try {
       this.genAI = new GoogleGenerativeAI(this.apiKey);
-      // Using gemini-1.5-flash for faster responses, use gemini-1.5-pro for complex tasks
-      this.model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      // Using modern Flash model with automatic fallback across supported model versions
+      this.modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+      this.model = this.genAI.getGenerativeModel({ model: this.modelName });
       this.initialized = true;
-      console.log('✅ Gemini AI initialized successfully');
+      console.log(`✅ Gemini AI initialized successfully (${this.modelName})`);
     } catch (error) {
       console.error('❌ Failed to initialize Gemini AI:', error.message);
     }
@@ -41,18 +43,47 @@ class GeminiAIService {
       return this.getFallbackResponse(prompt);
     }
 
-    try {
-      const fullPrompt = systemPrompt 
-        ? `${systemPrompt}\n\nUser: ${prompt}` 
-        : prompt;
+    const fullPrompt = systemPrompt 
+      ? `${systemPrompt}\n\nUser: ${prompt}` 
+      : prompt;
 
-      const result = await this.model.generateContent(fullPrompt);
-      const response = await result.response;
-      return response.text();
-    } catch (error) {
-      console.error('Gemini API error:', error.message);
-      return this.getFallbackResponse(prompt);
+    const candidateModels = [
+      this.modelName,
+      'gemini-2.5-flash',
+      'gemini-2.0-flash',
+      'gemini-flash-latest',
+      'gemini-1.5-flash-latest',
+      'gemini-1.5-flash'
+    ].filter((model, idx, arr) => arr.indexOf(model) === idx);
+
+    for (const modelName of candidateModels) {
+      try {
+        const model = this.genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(fullPrompt);
+        const response = await result.response;
+        if (this.modelName !== modelName) {
+          console.log(`🔄 Switched active Gemini model to: ${modelName}`);
+          this.modelName = modelName;
+          this.model = model;
+        }
+        return response.text();
+      } catch (error) {
+        const isNotFound = error.message && (
+          error.message.includes('404') ||
+          error.message.includes('not found') ||
+          error.message.includes('not supported for generateContent') ||
+          error.message.includes('is not found for API version')
+        );
+        if (isNotFound && modelName !== candidateModels[candidateModels.length - 1]) {
+          console.warn(`⚠️ Model ${modelName} not available, trying next fallback model...`);
+          continue;
+        }
+        console.error('Gemini API error:', error.message);
+        break;
+      }
     }
+
+    return this.getFallbackResponse(prompt);
   }
 
   // Generate JSON response
